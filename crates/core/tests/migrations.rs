@@ -6,7 +6,7 @@
 //! `d65aea8` did that to `0003` and nothing said so until a database would
 //! not open.
 
-const SHIPPED: [(i64, &str, &str); 7] = [
+const SHIPPED: [(i64, &str, &str); 8] = [
     (
         1,
         "0001_card_cache.sql",
@@ -41,6 +41,11 @@ const SHIPPED: [(i64, &str, &str); 7] = [
         7,
         "0007_boosters.sql",
         "2ed8381006b8962b7455e7f04d500739362c3eba6f8d8b3344c2d0b7de1aef275a87b1fa65b74c4521e50ce0b5f42e77",
+    ),
+    (
+        8,
+        "0008_products.sql",
+        "31abed7e4c2a84c7de95a175ba9e9ccc72c87352d1300f63954c223c3f30491fbb79dffa61cccc197a42453221fa6c61",
     ),
 ];
 
