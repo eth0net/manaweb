@@ -316,9 +316,8 @@ async fn an_entry_reaching_nothing_still_holds_its_place() {
     );
 }
 
-/// The card shown on the box is a printing of its own, in a finish of its
-/// own, so the board is the only thing that reaches it. Read as a repeat of
-/// the commander it would be dropped, and nothing else names it.
+/// The card on the box matches the commander in neither printing nor finish,
+/// so the board is the only route to it — `docs/products.md` counts them.
 #[tokio::test]
 async fn the_display_card_is_a_printing_of_its_own() {
     let (pool, _) = synced().await;

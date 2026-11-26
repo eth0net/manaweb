@@ -41,6 +41,14 @@ A product may carry several. `sealed` recurses — a booster box is 36 of a pack
 — so it bottoms out in whichever kind the thing it names has. So does
 `variable`: a config is a whole `contents`, nested configs and all.
 
+**A config can carry more than one `variable`, and they are not alternatives
+to each other.**
+Two products do it, both battle packs: `M12`'s holds four of them inside one
+option, each between two decklists, so a copy has four packs rather than one,
+and the combinations run to sixteen. Flattened into a single list of options it
+reads as eight, and each one's odds halve. 26 nodes branch this way, nesting
+two deep in `M13`'s.
+
 **A booster is a weighted model, not a list.** A set's `booster` object is
 keyed by config name, each config a weighted choice of layout over weighted
 sheets. Bloomburrow's collector config draws from three sets across eight
@@ -83,6 +91,12 @@ in `sideBoard`, `commander`, `displayCommander`, `tokens`, `planes` and
 `schemes`. Nor is a mainboard a given — five decklists are token sheets and
 have none.
 
+**`displayCommander` is not the commander again.** Not one of its 155 entries
+shares a uuid with the commander beside it: every one is the thick card the box
+shows, a printing of its own in a finish of its own, and nothing else in the
+feed names those 155. Read as a duplicate and dropped, they become unobtainable
+— and a deck's boards sum to one more than its card count, which is that card.
+
 **A decklist is named, not coded.** `code` repeats, 268 lists sharing one with
 another, while `(setCode, name)` is unique over all 3,164 — and the name is
 what a product's `deck` contents gives, so the pair is the key either way. The
@@ -90,12 +104,26 @@ reverse list, `sealedProductUuids`, names no product the contents does not: 268
 pairs run the other way alone, so the join is worth holding once, from the
 product's side.
 
+**A decklist is in the order it was published in.** MTGJSON takes its lists
+from a transcription of Wizards' own announcements, parsed line by line, and
+nothing on the path sorts them — checked against two of those pages, card for
+card, one grouped under type headings and one a flat list. So the array is the
+printed order and the right thing to show by default. It is not guaranteed: an
+entry that stops resolving to a uuid is dropped and everything behind it moves
+up, which is advisory rather than stable.
+
+Nothing of the sort holds for a product's `contents`. Its keys are alphabetical
+in all 4,367, which is `OPT_SORT_KEYS` in MTGJSON's own writer, so the order
+the arms read in carries nothing and ours is a free choice — exact things
+first, then a chance, then a name.
+
 **A `tokens` board can name the same card twice**, forty times over and nowhere
 else, the two rows carrying counts of their own. Nothing says whether that is
 four cats or three, so the counts are summed and the merge is reported.
 
 690 of the entries sit on a printing the catalog exports no position for, which
-is the digital rule the pool already meets.
+is the digital rule the pool already meets. No product's exact contents names
+one, so that count is a decklist's alone.
 
 A uuid names a **part**, not a printing, so the map is many-to-one and wants
 deduplicating on the Scryfall id rather than counted. Every printing on a
@@ -275,8 +303,9 @@ so it is no laundering step for anything Scryfall's terms already govern.
 
 - **Totality.** Three sets were checked card-for-card, not the whole corpus.
   Count before anything depends on every printing being present.
-- **The order a product's contents read in**, once one product recurses into
-  another and a decklist runs to a hundred cards.
+- **Whether a token named twice is two of it.** Forty entries do, and the
+  counts are summed on the reading that each row is a count of cards. The other
+  reading is one token listed once per card that makes it.
 - **What a chance reads as**, as a sentence rather than as arithmetic. The
   numbers are settled above; what a reader does with 1 in 13,174 is not, and a
   balanced sheet makes it an approximation anyway.
