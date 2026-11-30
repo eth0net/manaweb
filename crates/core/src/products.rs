@@ -32,8 +32,8 @@ type Printings = HashMap<Uuid, Uuid>;
 
 /// One arm's own tally, each arm reaching its rows by a different join.
 ///
-/// Counted apart because one share over all of them hides the small arms: a
-/// hundred times more board entries are read than exact printings, so the
+/// Counted apart because one share over all of them hides the small arms:
+/// board entries outnumber exact printings by two orders of magnitude, so the
 /// whole of the latter can fail inside a share the former passes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Arm {
@@ -80,7 +80,7 @@ pub struct Report {
     pub configs: i64,
     /// What those configs hold, over all five kinds.
     pub contents: i64,
-    /// Board entries folded into a row already written.
+    /// Board entries folded onto another naming the same printing and finish.
     pub merged: i64,
     /// Decklist entries, keyed by uuid against both identifier tables.
     pub boards: Arm,
@@ -214,9 +214,6 @@ async fn write_boards(
     report: &mut Report,
 ) -> Result<()> {
     for (board, entries) in deck.boards() {
-        // Where the entry sat, how many copies it came to, and how many
-        // entries were folded in — the last so that a row reaching no printing
-        // is as many missing as went into it.
         let mut counted: HashMap<(Uuid, &'static str), Line> = HashMap::new();
         let mut order: Vec<(Uuid, &'static str)> = Vec::new();
         for (at, entry) in entries.iter().enumerate() {

@@ -100,7 +100,7 @@ async fn variable_contents_hold_whole_configurations() {
         configs
             .iter()
             .all(|config| config.variable_config.len() == 1),
-        "a config without its odds reads as equally likely"
+        "a config carries weights of its own, whatever they come to"
     );
 }
 

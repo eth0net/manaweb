@@ -45,8 +45,8 @@ pub struct Deck {
 }
 
 impl Deck {
-    /// Every board against the name MTGJSON files it under, paired here so
-    /// that a reader cannot pair them differently.
+    /// Every board against the name MTGJSON files it under, in the order a
+    /// decklist reads in and paired so a reader cannot pair them otherwise.
     #[must_use]
     pub fn boards(&self) -> [(&'static str, &[Board]); 7] {
         [

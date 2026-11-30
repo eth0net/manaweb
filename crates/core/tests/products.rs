@@ -559,8 +559,9 @@ async fn a_refused_sync_keeps_the_last_one() {
     assert_eq!(held, 10, "the last good sync should still be there");
 }
 
-/// A product can name a printing of a set the cache has never taken — fifty
-/// of them do — and that is counted rather than quietly dropped.
+/// A product naming a printing the cache has not got is counted rather than
+/// quietly dropped. Every one resolves today, so this is the guard and not
+/// the case.
 #[tokio::test]
 async fn a_printing_the_cache_lacks_is_counted() {
     let pool = open_memory().await.expect("migrations should apply");
