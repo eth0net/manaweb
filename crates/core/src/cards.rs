@@ -223,6 +223,10 @@ async fn ingest(
     sqlx::query("PRAGMA defer_foreign_keys = ON")
         .execute(&mut *tx)
         .await?;
+    // Both resolve against the printings below and cascade from them, so
+    // leaving them here would publish products and sheets holding nothing.
+    crate::boosters::clear(&mut tx).await?;
+    crate::products::clear(&mut tx).await?;
     for statement in [
         "DELETE FROM card_search",
         "DELETE FROM cards",

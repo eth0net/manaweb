@@ -78,6 +78,46 @@ async fn synced() -> (SqlitePool, Report) {
     (pool, report)
 }
 
+/// Every row this sync writes, counted as one number: what is emptied has to
+/// be read whole, a table at a time being the state under test.
+async fn held(pool: &SqlitePool) -> i64 {
+    let (count,): (i64,) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM products)
+              + (SELECT count(*) FROM decks)
+              + (SELECT count(*) FROM deck_cards)
+              + (SELECT count(*) FROM product_configs)
+              + (SELECT count(*) FROM product_cards)
+              + (SELECT count(*) FROM product_decks)
+              + (SELECT count(*) FROM product_sealed)
+              + (SELECT count(*) FROM product_packs)
+              + (SELECT count(*) FROM product_other)",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    count
+}
+
+/// Replacing the cards takes this cache with it. Deck entries and exact
+/// contents name printings and would go on their own; the products and lists
+/// around them would not, and a product holding nothing reads as a product
+/// holding nothing rather than as one waiting to be synced.
+#[tokio::test]
+async fn a_card_sync_empties_this_cache_rather_than_hollowing_it() {
+    let (pool, _) = synced().await;
+    assert!(held(&pool).await > 0, "the fixture should have landed");
+
+    cards::replace(
+        &pool,
+        &bulk(),
+        &mut CardStream::new(Cursor::new(CARDS.as_bytes().to_vec())),
+    )
+    .await
+    .expect("a second card sync should replace the first");
+
+    assert_eq!(held(&pool).await, 0);
+}
+
 #[tokio::test]
 async fn every_table_lands_and_the_contents_resolve() {
     let (_pool, report) = synced().await;

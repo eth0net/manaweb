@@ -92,14 +92,7 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     let mut tx = pool.begin().await?;
     let mut report = Report::default();
 
-    for statement in [
-        "DELETE FROM booster_pool",
-        "DELETE FROM booster_slots",
-        "DELETE FROM booster_variants",
-        "DELETE FROM booster_sheets",
-    ] {
-        sqlx::query(statement).execute(&mut *tx).await?;
-    }
+    clear(&mut tx).await?;
 
     let ids = write_sheets(&mut tx, &mut sheets, &mut report).await?;
     write_variants(&mut tx, &mut variants, &mut report).await?;
@@ -110,6 +103,21 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     report.digital = digital(&mut tx).await?;
     tx.commit().await?;
     Ok(report)
+}
+
+/// Every booster row, which the card sync takes out too: the pool cascades
+/// from the printings it names, so what would be left is sheets drawing from
+/// nothing.
+pub(crate) async fn clear(tx: &mut Transaction<'_, Sqlite>) -> Result<()> {
+    for statement in [
+        "DELETE FROM booster_pool",
+        "DELETE FROM booster_slots",
+        "DELETE FROM booster_variants",
+        "DELETE FROM booster_sheets",
+    ] {
+        sqlx::query(statement).execute(&mut **tx).await?;
+    }
+    Ok(())
 }
 
 /// The identifier table as a map, held only for the length of the sync.

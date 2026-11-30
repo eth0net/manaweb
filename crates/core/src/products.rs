@@ -97,6 +97,23 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     let mut tx = pool.begin().await?;
     let mut report = Report::default();
 
+    clear(&mut tx).await?;
+
+    let mut read = 0i64;
+    let lists = write_decks(&mut tx, &mut decks, &printing, &mut read, &mut report).await?;
+    let held = write_products(&mut tx, &mut products, &mut report).await?;
+    write_contents(&mut tx, &held, &lists, &mut read, &mut report).await?;
+
+    refuse(&report, read, before)?;
+    report.digital = digital(&mut tx).await?;
+    tx.commit().await?;
+    Ok(report)
+}
+
+/// Every product row, which the card sync takes out too: lists and exact
+/// contents cascade from the printings they name, so what would be left is
+/// products and decklists holding nothing.
+pub(crate) async fn clear(tx: &mut Transaction<'_, Sqlite>) -> Result<()> {
     for statement in [
         "DELETE FROM product_other",
         "DELETE FROM product_packs",
@@ -108,18 +125,9 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
         "DELETE FROM deck_cards",
         "DELETE FROM decks",
     ] {
-        sqlx::query(statement).execute(&mut *tx).await?;
+        sqlx::query(statement).execute(&mut **tx).await?;
     }
-
-    let mut read = 0i64;
-    let lists = write_decks(&mut tx, &mut decks, &printing, &mut read, &mut report).await?;
-    let held = write_products(&mut tx, &mut products, &mut report).await?;
-    write_contents(&mut tx, &held, &lists, &mut read, &mut report).await?;
-
-    refuse(&report, read, before)?;
-    report.digital = digital(&mut tx).await?;
-    tx.commit().await?;
-    Ok(report)
+    Ok(())
 }
 
 /// Both identifier tables as one map, held only for the length of the sync.
