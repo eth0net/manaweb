@@ -31,8 +31,8 @@ pub struct Deck {
     pub side_board: Vec<Board>,
     #[serde(deserialize_with = "crate::contents::column")]
     pub commander: Vec<Board>,
-    /// The face on the box, which is a commander already in [`Self::commander`]
-    /// rather than an extra card.
+    /// The thick card shown on the box, which is a printing of its own and
+    /// not the commander again — and the only board reaching those.
     #[serde(deserialize_with = "crate::contents::column")]
     pub display_commander: Vec<Board>,
     /// Keyed against `tokenIdentifiers`, not `cardIdentifiers`.

@@ -29,9 +29,8 @@ pub struct Contents {
     /// A name and nothing else: spindowns, storage, life trackers.
     #[serde(default)]
     pub other: Vec<Piece>,
-    /// How likely this configuration is, and only ever set inside a
-    /// [`Variable`]'s configs. Without it the configs read as equally likely,
-    /// which for a Welcome Deck weighted 330 against 4 is the wrong answer.
+    /// Weights on a config, set only inside a [`Variable`] and read by
+    /// nothing: `docs/products.md` measures what they come to.
     #[serde(default)]
     pub variable_config: Vec<Chance>,
 }

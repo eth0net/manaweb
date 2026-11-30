@@ -40,7 +40,11 @@ CREATE TABLE decks (
 -- booster pool is. A board naming one twice arrives as a single row.
 CREATE TABLE deck_cards (
     deck_id     INTEGER NOT NULL REFERENCES decks (id) ON DELETE CASCADE,
-    -- `mainBoard` and the six others, as MTGJSON names them.
+    -- `mainBoard` and the six others, as MTGJSON names them. Main board and
+    -- commander are the deck and the side board sits beside it; `planes` and
+    -- `schemes` are decks of their own, for Planechase and Archenemy; and
+    -- `tokens` and `displayCommander` are not played, the latter being the
+    -- thick card the box shows.
     board       TEXT    NOT NULL,
     scryfall_id TEXT    NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
     -- One of nonfoil, foil, etched. Read from both flags, never from the foil
