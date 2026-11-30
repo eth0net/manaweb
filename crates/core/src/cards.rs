@@ -291,6 +291,7 @@ async fn ingest(
         return Err(Error::ShrunkSync {
             written: report.written,
             before,
+            what: "printings",
         });
     }
 

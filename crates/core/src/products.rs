@@ -13,12 +13,15 @@ use uuid::Uuid;
 
 use crate::{Error, Result};
 
-/// Rows allowed to reach nothing before the sync is refused.
+/// Rows of one arm allowed to reach nothing before the sync is refused.
+///
+/// Measured against the live tables, three arms resolve whole and the fourth
+/// loses four decklists in fourteen thousand, so this is wide by a long way.
 const ALLOWED_MISSING: f64 = 0.01;
 
-/// Below this many rows the share above means little, so only an empty sync
-/// is refused.
-const ENOUGH_READ: i64 = 1_000;
+/// Below this many rows of an arm the share above means little: one miss is
+/// already over it, so only an empty sync is refused.
+const ENOUGH_READ: i64 = 100;
 
 /// How much of the last product count a new one has to keep.
 const LEAST_KEPT: f64 = 0.95;
@@ -28,6 +31,36 @@ type Lists = HashMap<(String, String), i64>;
 
 /// Printing ids by MTGJSON uuid, cards and tokens in one map.
 type Printings = HashMap<Uuid, Uuid>;
+
+/// One arm's own tally, each arm reaching its rows by a different join.
+///
+/// Counted apart because one share over all of them hides the small arms: a
+/// hundred times more board entries are read than exact printings, so the
+/// whole of the latter can fail inside a share the former passes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Arm {
+    pub read: i64,
+    pub missing: i64,
+}
+
+impl Arm {
+    fn saw(&mut self, reached: bool) {
+        self.read += 1;
+        if !reached {
+            self.missing += 1;
+        }
+    }
+}
+
+/// What the cache held before a replace, each count weighed against the one
+/// this sync wrote. A column the feed empties costs no row a join and so
+/// reaches no arm above; only the count says it went.
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    products: i64,
+    deck_cards: i64,
+    contents: i64,
+}
 
 /// What one replace did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -42,8 +75,14 @@ pub struct Report {
     pub contents: i64,
     /// Board entries folded into a row already written.
     pub merged: i64,
-    /// Rows reaching no printing, decklist or product, and so left out.
-    pub missing: i64,
+    /// Decklist entries, keyed by uuid against both identifier tables.
+    pub boards: Arm,
+    /// Exact printings a product names, by set and collector number.
+    pub cards: Arm,
+    /// Decklists a product names, by set and name.
+    pub lists: Arm,
+    /// Products a product names, by uuid.
+    pub sealed: Arm,
     /// Of the list entries written, those the catalog exports no position
     /// for. No product's exact contents names one — `docs/products.md`.
     pub digital: i64,
@@ -88,12 +127,11 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
 
     clear(&mut tx).await?;
 
-    let mut read = 0i64;
-    let lists = write_decks(&mut tx, &mut decks, &printing, &mut read, &mut report).await?;
+    let lists = write_decks(&mut tx, &mut decks, &printing, &mut report).await?;
     let held = write_products(&mut tx, &mut products, &mut report).await?;
-    write_contents(&mut tx, &held, &lists, &mut read, &mut report).await?;
+    write_contents(&mut tx, &held, &lists, &mut report).await?;
 
-    refuse(&report, read, before)?;
+    refuse(&report, before)?;
     report.digital = digital(&mut tx).await?;
     tx.commit().await?;
     Ok(report)
@@ -136,7 +174,6 @@ async fn write_decks(
     tx: &mut Transaction<'_, Sqlite>,
     rows: &mut Rows<Deck>,
     printing: &Printings,
-    read: &mut i64,
     report: &mut Report,
 ) -> Result<Lists> {
     let mut lists = Lists::new();
@@ -156,7 +193,7 @@ async fn write_decks(
         .last_insert_rowid();
         lists.insert((set_code, deck.name.clone()), id);
         report.decks += 1;
-        write_boards(tx, id, &deck, printing, read, report).await?;
+        write_boards(tx, id, &deck, printing, report).await?;
     }
     Ok(lists)
 }
@@ -168,32 +205,37 @@ async fn write_boards(
     deck_id: i64,
     deck: &Deck,
     printing: &Printings,
-    read: &mut i64,
     report: &mut Report,
 ) -> Result<()> {
     for (board, entries) in deck.boards() {
-        let mut counted: HashMap<(Uuid, &'static str), i64> = HashMap::new();
+        // Copies and the entries they came from: a row that reaches no
+        // printing is as many entries missing as were merged into it, or
+        // `read` and `missing` stop being the same unit.
+        let mut counted: HashMap<(Uuid, &'static str), (i64, i64)> = HashMap::new();
         let mut order: Vec<(Uuid, &'static str)> = Vec::new();
         for entry in entries {
-            *read += 1;
             let Some(&card) = entry.uuid.as_ref().and_then(|uuid| printing.get(uuid)) else {
-                report.missing += 1;
+                report.boards.saw(false);
                 continue;
             };
+            report.boards.read += 1;
             let key = (card, finish(entry));
             match counted.entry(key) {
                 Entry::Occupied(mut held) => {
-                    *held.get_mut() += i64::from(entry.count);
+                    let (copies, entries) = held.get_mut();
+                    *copies += i64::from(entry.count);
+                    *entries += 1;
                     report.merged += 1;
                 }
                 Entry::Vacant(slot) => {
-                    slot.insert(i64::from(entry.count));
+                    slot.insert((i64::from(entry.count), 1));
                     order.push(key);
                 }
             }
         }
         for key in order {
             let (card, finish) = key;
+            let (copies, entries) = counted[&key];
             let placed = sqlx::query(
                 "INSERT INTO deck_cards (deck_id, board, scryfall_id, finish, count)
                  SELECT ?, ?, id, ?, ? FROM cards WHERE id = ?",
@@ -201,13 +243,13 @@ async fn write_boards(
             .bind(deck_id)
             .bind(board)
             .bind(finish)
-            .bind(counted[&key])
+            .bind(copies)
             .bind(card.to_string())
             .execute(&mut **tx)
             .await?
             .rows_affected();
             if placed == 0 {
-                report.missing += 1;
+                report.boards.missing += entries;
             } else {
                 report.deck_cards += 1;
             }
@@ -255,7 +297,6 @@ async fn write_contents(
     tx: &mut Transaction<'_, Sqlite>,
     held: &[(Uuid, Contents)],
     lists: &Lists,
-    read: &mut i64,
     report: &mut Report,
 ) -> Result<()> {
     for (product, contents) in held {
@@ -275,7 +316,7 @@ async fn write_contents(
             report.configs += 1;
 
             let mut at = 0i64;
-            write_config(tx, id, &mut at, contents, lists, read, report).await?;
+            write_config(tx, id, &mut at, contents, lists, report).await?;
             for (choice, variable) in contents.variable.iter().enumerate() {
                 for (position, config) in variable.configs.iter().enumerate() {
                     pending.push((Some(id), index(choice), index(position), config));
@@ -294,11 +335,9 @@ async fn write_config(
     at: &mut i64,
     contents: &Contents,
     lists: &Lists,
-    read: &mut i64,
     report: &mut Report,
 ) -> Result<()> {
     for card in &contents.card {
-        *read += 1;
         let placed = sqlx::query(
             "INSERT INTO product_cards (config_id, position, scryfall_id, finish)
              SELECT ?, ?, id, ? FROM cards WHERE set_code = ? AND collector_number = ?",
@@ -311,12 +350,11 @@ async fn write_config(
         .execute(&mut **tx)
         .await?
         .rows_affected();
-        tally(placed > 0, at, report);
+        tally(&mut report.cards, placed > 0, at, &mut report.contents);
     }
     for deck in &contents.deck {
-        *read += 1;
         let Some(&id) = lists.get(&(code(&deck.set_code), deck.name.clone())) else {
-            tally(false, at, report);
+            tally(&mut report.lists, false, at, &mut report.contents);
             continue;
         };
         sqlx::query("INSERT INTO product_decks (config_id, position, deck_id) VALUES (?, ?, ?)")
@@ -325,10 +363,9 @@ async fn write_config(
             .bind(id)
             .execute(&mut **tx)
             .await?;
-        tally(true, at, report);
+        tally(&mut report.lists, true, at, &mut report.contents);
     }
     for sealed in &contents.sealed {
-        *read += 1;
         let placed = sqlx::query(
             "INSERT INTO product_sealed (config_id, position, holds, count)
              SELECT ?, ?, uuid, ? FROM products WHERE uuid = ?",
@@ -340,7 +377,7 @@ async fn write_config(
         .execute(&mut **tx)
         .await?
         .rows_affected();
-        tally(placed > 0, at, report);
+        tally(&mut report.sealed, placed > 0, at, &mut report.contents);
     }
     for pack in &contents.pack {
         sqlx::query(
@@ -353,7 +390,10 @@ async fn write_config(
         .bind(&pack.code)
         .execute(&mut **tx)
         .await?;
-        tally(true, at, report);
+        // A booster config and a piece of cardboard resolve against nothing,
+        // so neither can go missing and neither carries an arm.
+        *at += 1;
+        report.contents += 1;
     }
     for piece in &contents.other {
         sqlx::query("INSERT INTO product_other (config_id, position, name) VALUES (?, ?, ?)")
@@ -362,19 +402,20 @@ async fn write_config(
             .bind(&piece.name)
             .execute(&mut **tx)
             .await?;
-        tally(true, at, report);
+        *at += 1;
+        report.contents += 1;
     }
     Ok(())
 }
 
-/// One entry counted and its place kept, whether or not a row took it: the
-/// position is where the entry sits, not where the row landed.
-fn tally(placed: bool, at: &mut i64, report: &mut Report) {
+/// One entry counted against its own arm, and its place kept whether or not a
+/// row took it: the position is where the entry sits, not where the row
+/// landed.
+fn tally(arm: &mut Arm, reached: bool, at: &mut i64, held: &mut i64) {
+    arm.saw(reached);
     *at += 1;
-    if placed {
-        report.contents += 1;
-    } else {
-        report.missing += 1;
+    if reached {
+        *held += 1;
     }
 }
 
@@ -384,23 +425,38 @@ fn tally(placed: bool, at: &mut i64, report: &mut Report) {
     clippy::cast_precision_loss,
     reason = "a build of 2^53 rows is not the one being read"
 )]
-fn refuse(report: &Report, read: i64, before: Option<i64>) -> Result<()> {
+fn refuse(report: &Report, before: Option<Held>) -> Result<()> {
     if report.products == 0 || report.decks == 0 || report.contents == 0 || report.deck_cards == 0 {
         return Err(Error::EmptySync);
     }
-    if read >= ENOUGH_READ && report.missing as f64 > read as f64 * ALLOWED_MISSING {
-        return Err(Error::MissingPrintings {
-            missing: report.missing,
-            read,
-        });
+    for (what, arm) in [
+        ("board entries", report.boards),
+        ("exact printings", report.cards),
+        ("named decklists", report.lists),
+        ("named products", report.sealed),
+    ] {
+        if arm.read >= ENOUGH_READ && arm.missing as f64 > arm.read as f64 * ALLOWED_MISSING {
+            return Err(Error::MissingRows {
+                missing: arm.missing,
+                read: arm.read,
+                what,
+            });
+        }
     }
-    if let Some(before) = before
-        && (report.products as f64) < before as f64 * LEAST_KEPT
-    {
-        return Err(Error::ShrunkSync {
-            written: report.products,
-            before,
-        });
+    if let Some(before) = before {
+        for (what, written, was) in [
+            ("products", report.products, before.products),
+            ("decklist entries", report.deck_cards, before.deck_cards),
+            ("contents", report.contents, before.contents),
+        ] {
+            if (written as f64) < was as f64 * LEAST_KEPT {
+                return Err(Error::ShrunkSync {
+                    written,
+                    before: was,
+                    what,
+                });
+            }
+        }
     }
     Ok(())
 }
@@ -446,55 +502,132 @@ async fn digital(tx: &mut Transaction<'_, Sqlite>) -> Result<i64> {
 
 /// Products held before this sync, which is what its own count is weighed
 /// against. `None` where the cache holds none yet.
-async fn count(pool: &SqlitePool) -> Result<Option<i64>> {
-    let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM products")
-        .fetch_one(pool)
-        .await?;
-    Ok((count > 0).then_some(count))
+async fn count(pool: &SqlitePool) -> Result<Option<Held>> {
+    let (products, deck_cards, contents): (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM products),
+                (SELECT count(*) FROM deck_cards),
+                (SELECT count(*) FROM product_cards)
+                    + (SELECT count(*) FROM product_decks)
+                    + (SELECT count(*) FROM product_sealed)
+                    + (SELECT count(*) FROM product_packs)
+                    + (SELECT count(*) FROM product_other)",
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok((products > 0).then_some(Held {
+        products,
+        deck_cards,
+        contents,
+    }))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ENOUGH_READ, Report, refuse};
+    use super::{Arm, ENOUGH_READ, Held, Report, refuse};
     use crate::Error;
 
-    /// A build big enough for the share below to mean anything.
-    fn filled(missing: i64) -> Report {
+    /// A build that passes every guard, to be spoiled one arm at a time.
+    fn filled() -> Report {
         Report {
             products: 100,
             decks: 100,
             deck_cards: 100,
             contents: 100,
-            missing,
             ..Report::default()
         }
     }
 
     #[test]
-    fn a_hundredth_of_the_rows_reaching_nothing_is_allowed() {
-        assert!(refuse(&filled(ENOUGH_READ / 100), ENOUGH_READ, None).is_ok());
+    fn a_hundredth_of_an_arm_reaching_nothing_is_allowed() {
+        let mut report = filled();
+        report.cards = Arm {
+            read: ENOUGH_READ,
+            missing: ENOUGH_READ / 100,
+        };
+        assert!(refuse(&report, None).is_ok());
+
+        report.cards.missing += 1;
         assert!(matches!(
-            refuse(&filled(ENOUGH_READ / 100 + 1), ENOUGH_READ, None),
-            Err(Error::MissingPrintings { .. })
+            refuse(&report, None),
+            Err(Error::MissingRows {
+                what: "exact printings",
+                ..
+            })
         ));
     }
 
-    /// Below that many rows the share says nothing, so the guard holds off.
+    /// The whole of a small arm can fail inside a share a large one passes,
+    /// which is what one denominator over all four would have allowed.
     #[test]
-    fn a_small_build_is_judged_on_being_empty_alone() {
-        let read = ENOUGH_READ - 1;
-        assert!(refuse(&filled(read), read, None).is_ok());
+    fn a_small_arm_failing_whole_is_not_hidden_by_a_large_one() {
+        let mut report = filled();
+        report.boards = Arm {
+            read: 100_000,
+            missing: 0,
+        };
+        report.cards = Arm {
+            read: ENOUGH_READ,
+            missing: ENOUGH_READ,
+        };
+        assert!(matches!(
+            refuse(&report, None),
+            Err(Error::MissingRows {
+                what: "exact printings",
+                ..
+            })
+        ));
+    }
+
+    /// Below that many rows one miss is already over the share, so it says
+    /// nothing and the guard holds off.
+    #[test]
+    fn a_small_arm_is_judged_on_being_empty_alone() {
+        let mut report = filled();
+        report.lists = Arm {
+            read: ENOUGH_READ - 1,
+            missing: ENOUGH_READ - 1,
+        };
+        assert!(refuse(&report, None).is_ok());
+    }
+
+    /// A sync that kept everything the last one wrote.
+    fn last() -> Held {
+        Held {
+            products: 100,
+            deck_cards: 100,
+            contents: 100,
+        }
     }
 
     #[test]
     fn a_twentieth_fewer_products_than_last_time_refuses() {
-        let mut report = filled(0);
+        let mut report = filled();
         report.products = 95;
-        assert!(refuse(&report, 100, Some(100)).is_ok());
+        assert!(refuse(&report, Some(last())).is_ok());
         report.products = 94;
         assert!(matches!(
-            refuse(&report, 100, Some(100)),
-            Err(Error::ShrunkSync { .. })
+            refuse(&report, Some(last())),
+            Err(Error::ShrunkSync {
+                what: "products",
+                ..
+            })
+        ));
+    }
+
+    /// A column the feed stops filling costs no row a join, so every arm
+    /// reads clean and only the count it collapsed says anything went.
+    #[test]
+    fn a_board_the_feed_empties_refuses_though_nothing_went_missing() {
+        let mut report = filled();
+        report.deck_cards = 10;
+
+        assert_eq!(report.boards.missing, 0);
+        assert!(matches!(
+            refuse(&report, Some(last())),
+            Err(Error::ShrunkSync {
+                what: "decklist entries",
+                ..
+            })
         ));
     }
 }

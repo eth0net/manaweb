@@ -252,9 +252,10 @@ fn refuse(report: &Report, read: i64, before: Option<i64>) -> Result<()> {
         return Err(Error::EmptySync);
     }
     if read >= ENOUGH_READ && report.missing as f64 > read as f64 * ALLOWED_MISSING {
-        return Err(Error::MissingPrintings {
+        return Err(Error::MissingRows {
             missing: report.missing,
             read,
+            what: "pool rows",
         });
     }
     if let Some(before) = before
@@ -263,6 +264,7 @@ fn refuse(report: &Report, read: i64, before: Option<i64>) -> Result<()> {
         return Err(Error::ShrunkSync {
             written: report.sheets,
             before,
+            what: "sheets",
         });
     }
     Ok(())

@@ -29,10 +29,14 @@ pub enum Error {
     /// A cache this much smaller than the last is one to look at before
     /// publishing rather than after.
     #[error(
-        "the sync held {written} rows against {before} last time, so nothing was \
-         replaced: sync again once the feed is what it should be"
+        "the sync held {written} {what} against {before} last time, so nothing \
+         was replaced: sync again once the feed is what it should be"
     )]
-    ShrunkSync { written: i64, before: i64 },
+    ShrunkSync {
+        written: i64,
+        before: i64,
+        what: &'static str,
+    },
 
     /// Fields every record carries that no record carried. Nothing fails to
     /// parse, so this is the only thing that would have said so.
@@ -45,13 +49,18 @@ pub enum Error {
     #[error("reading an mtgjson table failed: {0}")]
     Mtgjson(#[from] manaweb_mtgjson::Error),
 
-    /// Rows naming printings the cache has never held, which is an MTGJSON
-    /// sync having run before the Scryfall one it resolves against.
+    /// Rows naming something no table carries: printings where an MTGJSON
+    /// sync ran before the Scryfall one it resolves against, lists or
+    /// products where the build itself is short.
     #[error(
-        "{missing} of {read} rows reach no printing, so nothing was replaced: \
-         sync Scryfall first, then this"
+        "{missing} of {read} {what} reach nothing, so nothing was replaced: \
+         sync Scryfall first, and read the build if that was not it"
     )]
-    MissingPrintings { missing: i64, read: i64 },
+    MissingRows {
+        missing: i64,
+        read: i64,
+        what: &'static str,
+    },
 
     #[error("serializing the catalog failed: {0}")]
     Json(#[from] serde_json::Error),

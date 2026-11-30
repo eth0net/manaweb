@@ -488,7 +488,8 @@ async fn a_catalog_that_lost_a_twentieth_of_itself_is_refused() {
             error,
             Error::ShrunkSync {
                 written: 1001,
-                before: 1201
+                before: 1201,
+                what: "printings"
             }
         ),
         "got {error:?}"

@@ -129,7 +129,15 @@ async fn every_table_lands_and_the_contents_resolve() {
     assert_eq!(report.contents, 106);
     // A scene box names a list MTGJSON does not publish, which is the only
     // thing in the fixture reaching nothing — as it is in the live tables.
-    assert_eq!(report.missing, 1);
+    assert_eq!(report.lists.missing, 1);
+    assert_eq!(
+        (
+            report.boards.missing,
+            report.cards.missing,
+            report.sealed.missing
+        ),
+        (0, 0, 0)
+    );
     assert_eq!(report.digital, 2);
 }
 
@@ -508,7 +516,11 @@ async fn a_printing_the_cache_lacks_is_counted() {
         .await
         .expect("a product naming one missing printing should still sync");
 
-    assert_eq!(report.missing, 2, "the scene box's list, and this printing");
+    assert_eq!(
+        (report.cards.missing, report.lists.missing),
+        (1, 1),
+        "this printing, and the scene box's list that always misses"
+    );
     let (placed,): (i64,) = sqlx::query_as("SELECT count(*) FROM product_cards")
         .fetch_one(&pool)
         .await
