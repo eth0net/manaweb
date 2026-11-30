@@ -14,9 +14,7 @@ use uuid::Uuid;
 use crate::{Error, Result};
 
 /// Rows of one arm allowed to reach nothing before the sync is refused.
-///
-/// Measured against the live tables, three arms resolve whole and the fourth
-/// loses four decklists in fourteen thousand, so this is wide by a long way.
+/// Wide by a long way against the live tables — `docs/products.md`.
 const ALLOWED_MISSING: f64 = 0.01;
 
 /// Below this many rows of an arm the share above means little: one miss is
@@ -146,9 +144,8 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     Ok(report)
 }
 
-/// Every product row, which the card sync takes out too: lists and exact
-/// contents cascade from the printings they name, so what would be left is
-/// products and decklists holding nothing.
+/// Every product row, which the card sync takes out too rather than leave a
+/// decklist standing with no cards in it — `docs/products.md`.
 pub(crate) async fn clear(tx: &mut Transaction<'_, Sqlite>) -> Result<()> {
     for statement in [
         "DELETE FROM product_other",
@@ -520,6 +517,8 @@ async fn digital(tx: &mut Transaction<'_, Sqlite>) -> Result<i64> {
 
 /// Products held before this sync, which is what its own count is weighed
 /// against. `None` where the cache holds none yet.
+// todo(sync-history): a live count, so a card sync having cleared these
+// tables leaves the next build with nothing to be weighed against.
 async fn count(pool: &SqlitePool) -> Result<Option<Held>> {
     let (products, deck_cards, contents): (i64, i64, i64) = sqlx::query_as(
         "SELECT (SELECT count(*) FROM products),

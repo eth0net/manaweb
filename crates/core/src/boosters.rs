@@ -105,9 +105,8 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     Ok(report)
 }
 
-/// Every booster row, which the card sync takes out too: the pool cascades
-/// from the printings it names, so what would be left is sheets drawing from
-/// nothing.
+/// Every booster row, which the card sync takes out too rather than leave a
+/// sheet standing with nothing to draw — `docs/products.md`.
 pub(crate) async fn clear(tx: &mut Transaction<'_, Sqlite>) -> Result<()> {
     for statement in [
         "DELETE FROM booster_pool",

@@ -279,6 +279,21 @@ the cache, so a product for a set the cache has not taken yet drops its rows
 without saying so. An export that loses more than a trivial share should refuse
 rather than publish a product holding half its contents.
 
+**A Scryfall sync empties both of these caches**, so after one they are to be
+re-synced rather than read. Board entries and exact contents cascade from the
+printings they name, but the products, decklists and configs around them do
+not, and a product holding none of its cards is worse than no product — so each
+cache is cleared whole in the same transaction.
+
+What that costs is the shrink guard's baseline. It is a live count, so after a
+card sync there is nothing to weigh the next build against and the guard sits
+out the sync that most wants it. The counts have to outlive the clear, which
+means a row per sync of these caches, as the card sync already keeps.
+
+How much of an arm may reach nothing before a sync is refused is set at a
+hundredth, measured against three arms that resolve whole and a fourth that
+loses four decklists in fourteen thousand.
+
 ## Licensing
 
 MTGJSON is MIT, holding only that the copyright and permission notice travel
