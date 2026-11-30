@@ -245,6 +245,54 @@ async fn a_board_entry_may_name_nothing_mtgjson_knows() {
     );
 }
 
+/// A row whose boards hold one more entry each than the last, so a name
+/// paired with the wrong field names the wrong count rather than the same one.
+fn laddered() -> String {
+    let heads = "setCode,code,name,type,releaseDate,source,sealedProductUuids,\
+                 sourceSetCodes,mainBoard,sideBoard,commander,displayCommander,\
+                 tokens,planes,schemes";
+    let boards: Vec<String> = (1..=7)
+        .map(|held| {
+            let entries: Vec<String> = (0..held)
+                .map(|at| {
+                    format!(r#"{{""uuid"":""00000000-0000-0000-0000-{at:012}"",""count"":1}}"#)
+                })
+                .collect();
+            format!(r#""[{}]""#, entries.join(","))
+        })
+        .collect();
+    format!(
+        "{heads}\nTST,TST,Ladder,deck,2026-01-01,,[],[],{}\n",
+        boards.join(",")
+    )
+}
+
+/// Seven names and seven fields, which read as one list and are two.
+#[tokio::test]
+async fn every_board_is_named_for_the_field_it_holds() {
+    let decks: Vec<Deck> = collect(&laddered()).await;
+    let deck = decks.first().expect("the laddered row should parse");
+
+    let said: Vec<(&str, usize)> = deck
+        .boards()
+        .iter()
+        .map(|(board, held)| (*board, held.len()))
+        .collect();
+
+    assert_eq!(
+        said,
+        [
+            ("mainBoard", 1),
+            ("sideBoard", 2),
+            ("commander", 3),
+            ("displayCommander", 4),
+            ("tokens", 5),
+            ("planes", 6),
+            ("schemes", 7),
+        ]
+    );
+}
+
 /// The two flags are not alternatives, so whichever is read first decides
 /// the answer and only one order is right.
 #[tokio::test]

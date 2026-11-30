@@ -29,17 +29,6 @@ type Lists = HashMap<(String, String), i64>;
 /// Printing ids by MTGJSON uuid, cards and tokens in one map.
 type Printings = HashMap<Uuid, Uuid>;
 
-/// The boards MTGJSON writes, in the order a decklist reads in.
-const BOARDS: [&str; 7] = [
-    "mainBoard",
-    "sideBoard",
-    "commander",
-    "displayCommander",
-    "tokens",
-    "planes",
-    "schemes",
-];
-
 /// What one replace did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Report {
@@ -182,16 +171,7 @@ async fn write_boards(
     read: &mut i64,
     report: &mut Report,
 ) -> Result<()> {
-    let boards = [
-        &deck.main_board,
-        &deck.side_board,
-        &deck.commander,
-        &deck.display_commander,
-        &deck.tokens,
-        &deck.planes,
-        &deck.schemes,
-    ];
-    for (board, entries) in BOARDS.iter().zip(boards) {
+    for (board, entries) in deck.boards() {
         let mut counted: HashMap<(Uuid, &'static str), i64> = HashMap::new();
         let mut order: Vec<(Uuid, &'static str)> = Vec::new();
         for entry in entries {

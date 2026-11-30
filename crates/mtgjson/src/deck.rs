@@ -44,6 +44,23 @@ pub struct Deck {
     pub schemes: Vec<Board>,
 }
 
+impl Deck {
+    /// Every board against the name MTGJSON files it under, paired here so
+    /// that a reader cannot pair them differently.
+    #[must_use]
+    pub fn boards(&self) -> [(&'static str, &[Board]); 7] {
+        [
+            ("mainBoard", &self.main_board),
+            ("sideBoard", &self.side_board),
+            ("commander", &self.commander),
+            ("displayCommander", &self.display_commander),
+            ("tokens", &self.tokens),
+            ("planes", &self.planes),
+            ("schemes", &self.schemes),
+        ]
+    }
+}
+
 /// One entry on a board. Keyed by MTGJSON uuid and nothing else, which is why
 /// reading a decklist at all means carrying the identifier map.
 #[derive(Debug, Clone, Deserialize)]
