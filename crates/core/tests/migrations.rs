@@ -45,7 +45,7 @@ const SHIPPED: [(i64, &str, &str); 8] = [
     (
         8,
         "0008_products.sql",
-        "9fd3ab2b0e86eaa68bdcba8b2d9d7f617f1c18d940847771df94c7ae9fddc75dc5cd922f41b013377502005025a3b81b",
+        "6a8fcb41b900c6a3ee66935c23b406a7d202383bd3b4f7ed1b56c04eb7fb4d584f975bbdb3febfd40efc8c3b4b6ac182",
     ),
 ];
 

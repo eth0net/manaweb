@@ -46,12 +46,17 @@ CREATE TABLE deck_cards (
     -- `tokens` and `displayCommander` are not played, the latter being the
     -- thick card the box shows.
     board       TEXT    NOT NULL,
+    -- Where the entry sits on the board, which is the order the list was
+    -- published in and the one to show by default. A repeat takes the place of
+    -- its first mention, and an entry reaching no row leaves its own empty.
+    position    INTEGER NOT NULL,
     scryfall_id TEXT    NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
     -- One of nonfoil, foil, etched. Read from both flags, never from the foil
     -- one alone, an etched printing setting it too.
     finish      TEXT    NOT NULL,
     count       INTEGER NOT NULL,
-    PRIMARY KEY (deck_id, board, scryfall_id, finish)
+    PRIMARY KEY (deck_id, board, scryfall_id, finish),
+    UNIQUE (deck_id, board, position)
 ) STRICT;
 
 CREATE INDEX deck_cards_card ON deck_cards (scryfall_id);

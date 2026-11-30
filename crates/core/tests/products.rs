@@ -1,6 +1,10 @@
 //! Product cache tests, against real MTGJSON rows and the real printings they
 //! resolve to, captured from build `5.3.0+20261126`.
 //!
+//! One board entry reads `not_in_mtgjson` in place of an id. The captured
+//! build holds none, the one three weeks earlier held 24, and an entry that
+//! reaches nothing is the only way to show that the rest keep their places.
+//!
 //! Eight products and the lists they name, less most of each list's boards:
 //! the ten a battle pack picks between are there to be picked, so theirs are
 //! left out entirely — and `M12` names its ten the same, which is why a list
@@ -130,13 +134,15 @@ async fn every_table_lands_and_the_contents_resolve() {
     // A scene box names a list MTGJSON does not publish, which is the only
     // thing in the fixture reaching nothing — as it is in the live tables.
     assert_eq!(report.lists.missing, 1);
+    // One board entry names no id at all, which some builds hold and this one
+    // does not — see the fixture note above.
     assert_eq!(
         (
             report.boards.missing,
             report.cards.missing,
             report.sealed.missing
         ),
-        (0, 0, 0)
+        (1, 0, 0)
     );
     assert_eq!(report.digital, 2);
 }
@@ -281,6 +287,66 @@ async fn a_product_packed_several_ways_is_a_tree() {
     assert_eq!(
         elsewhere, 4,
         "only the bundle, the starter kit and the commander deck"
+    );
+}
+
+/// The collector numbers of one board, in the order the cache holds them.
+async fn ordered(pool: &SqlitePool, name: &str) -> Vec<(i64, String)> {
+    sqlx::query_as(
+        "SELECT d.position, c.collector_number
+         FROM deck_cards d
+         JOIN cards c ON c.id = d.scryfall_id
+         JOIN decks s ON s.id = d.deck_id
+         WHERE s.name = ? AND d.board = 'mainBoard'
+         ORDER BY d.position",
+    )
+    .bind(name)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// A decklist keeps the order it was published in, which MTGJSON carries from
+/// a transcription of Wizards' own list and nothing on the way sorts.
+///
+/// Both kits, because either alone leaves a mechanical order standing: one
+/// reads up by collector number and not by printing id, the other the other
+/// way about, and neither is the order the feed gives.
+#[tokio::test]
+async fn a_list_keeps_the_order_it_was_published_in() {
+    let (pool, _) = synced().await;
+
+    // 379 before 61, so not the order a collector number would give.
+    assert_eq!(
+        ordered(&pool, "Otter Limits").await,
+        [
+            (0, "379".to_owned()),
+            (1, "61".to_owned()),
+            (2, "389".to_owned()),
+        ]
+    );
+    // 380 before 387, whose printing id sorts first, so not that order either.
+    assert_eq!(
+        ordered(&pool, "Hare Raising").await,
+        [
+            (0, "380".to_owned()),
+            (1, "387".to_owned()),
+            (2, "392".to_owned()),
+        ]
+    );
+}
+
+/// An entry naming no id keeps the place it sat in, as a product's contents
+/// does: read as absent, everything behind it moves up and the order stops
+/// being the published one.
+#[tokio::test]
+async fn a_board_entry_naming_nothing_still_holds_its_place() {
+    let (pool, _) = synced().await;
+
+    // Place 1 is the entry that names nothing, and nothing takes it.
+    assert_eq!(
+        ordered(&pool, "Band Together").await,
+        [(0, "181".to_owned()), (2, "182".to_owned())]
     );
 }
 

@@ -52,6 +52,15 @@ impl Arm {
     }
 }
 
+/// One board row on its way in: the place its first mention sat, the copies
+/// the entries behind it came to, and how many entries those were.
+#[derive(Debug, Clone, Copy)]
+struct Line {
+    at: i64,
+    copies: i64,
+    entries: i64,
+}
+
 /// What the cache held before a replace, each count weighed against the one
 /// this sync wrote. A column the feed empties costs no row a join and so
 /// reaches no arm above; only the count says it went.
@@ -208,40 +217,49 @@ async fn write_boards(
     report: &mut Report,
 ) -> Result<()> {
     for (board, entries) in deck.boards() {
-        // Copies and the entries they came from: a row that reaches no
-        // printing is as many entries missing as were merged into it, or
-        // `read` and `missing` stop being the same unit.
-        let mut counted: HashMap<(Uuid, &'static str), (i64, i64)> = HashMap::new();
+        // Where the entry sat, how many copies it came to, and how many
+        // entries were folded in — the last so that a row reaching no printing
+        // is as many missing as went into it.
+        let mut counted: HashMap<(Uuid, &'static str), Line> = HashMap::new();
         let mut order: Vec<(Uuid, &'static str)> = Vec::new();
-        for entry in entries {
+        for (at, entry) in entries.iter().enumerate() {
             let Some(&card) = entry.uuid.as_ref().and_then(|uuid| printing.get(uuid)) else {
                 report.boards.saw(false);
                 continue;
             };
-            report.boards.read += 1;
+            report.boards.saw(true);
             let key = (card, finish(entry));
             match counted.entry(key) {
                 Entry::Occupied(mut held) => {
-                    let (copies, entries) = held.get_mut();
-                    *copies += i64::from(entry.count);
-                    *entries += 1;
+                    let held = held.get_mut();
+                    held.copies += i64::from(entry.count);
+                    held.entries += 1;
                     report.merged += 1;
                 }
                 Entry::Vacant(slot) => {
-                    slot.insert((i64::from(entry.count), 1));
+                    slot.insert(Line {
+                        at: index(at),
+                        copies: i64::from(entry.count),
+                        entries: 1,
+                    });
                     order.push(key);
                 }
             }
         }
         for key in order {
             let (card, finish) = key;
-            let (copies, entries) = counted[&key];
+            let Line {
+                at,
+                copies,
+                entries,
+            } = counted[&key];
             let placed = sqlx::query(
-                "INSERT INTO deck_cards (deck_id, board, scryfall_id, finish, count)
-                 SELECT ?, ?, id, ?, ? FROM cards WHERE id = ?",
+                "INSERT INTO deck_cards (deck_id, board, position, scryfall_id, finish, count)
+                 SELECT ?, ?, ?, id, ?, ? FROM cards WHERE id = ?",
             )
             .bind(deck_id)
             .bind(board)
+            .bind(at)
             .bind(finish)
             .bind(copies)
             .bind(card.to_string())
