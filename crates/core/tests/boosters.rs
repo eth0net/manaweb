@@ -113,11 +113,11 @@ async fn every_table_lands_and_the_pool_resolves() {
 
     assert_eq!(report.sheets, 17);
     assert_eq!(report.variants, 10);
-    assert_eq!(report.slots, 69);
+    assert_eq!(report.slots.placed(), 69);
     // Every pool row reaches a printing the cache holds, which is the join
-    // this whole subject rests on.
-    assert_eq!(report.pool, 11);
-    assert_eq!(report.missing, 0);
+    // this whole subject rests on, and every slot reaches a sheet.
+    assert_eq!(report.pool.placed(), 11);
+    assert_eq!((report.slots.missing, report.pool.missing), (0, 0));
     // All eleven are paper, so none of them is a row the catalog leaves out.
     assert_eq!(report.digital, 0);
 }

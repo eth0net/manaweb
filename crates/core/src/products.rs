@@ -11,15 +11,8 @@ use manaweb_mtgjson::{Board, Contents, Deck, Identity, Product, Rows};
 use sqlx::{Sqlite, SqlitePool, Transaction};
 use uuid::Uuid;
 
+use crate::sync::Arm;
 use crate::{Error, Result};
-
-/// Rows of one arm allowed to reach nothing before the sync is refused.
-/// Wide by a long way against the live tables — `docs/products.md`.
-const ALLOWED_MISSING: f64 = 0.01;
-
-/// Below this many rows of an arm the share above means little: one miss is
-/// already over it, so only an empty sync is refused.
-const ENOUGH_READ: i64 = 100;
 
 /// How much of the last product count a new one has to keep.
 const LEAST_KEPT: f64 = 0.95;
@@ -29,26 +22,6 @@ type Lists = HashMap<(String, String), i64>;
 
 /// Printing ids by MTGJSON uuid, cards and tokens in one map.
 type Printings = HashMap<Uuid, Uuid>;
-
-/// One arm's own tally, each arm reaching its rows by a different join.
-///
-/// Counted apart because one share over all of them hides the small arms:
-/// board entries outnumber exact printings by two orders of magnitude, so the
-/// whole of the latter can fail inside a share the former passes.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Arm {
-    pub read: i64,
-    pub missing: i64,
-}
-
-impl Arm {
-    fn saw(&mut self, reached: bool) {
-        self.read += 1;
-        if !reached {
-            self.missing += 1;
-        }
-    }
-}
 
 /// One board row on its way in: the place its first mention sat, the copies
 /// the entries behind it came to, and how many entries those were.
@@ -199,6 +172,7 @@ async fn write_decks(
         .last_insert_rowid();
         lists.insert((set_code, deck.name.clone()), id);
         report.decks += 1;
+
         write_boards(tx, id, &deck, printing, report).await?;
     }
     Ok(lists)
@@ -447,7 +421,7 @@ fn refuse(report: &Report, before: Option<Held>) -> Result<()> {
         ("named decklists", report.lists),
         ("named products", report.sealed),
     ] {
-        if arm.read >= ENOUGH_READ && arm.missing as f64 > arm.read as f64 * ALLOWED_MISSING {
+        if arm.lost() {
             return Err(Error::MissingRows {
                 missing: arm.missing,
                 read: arm.read,
@@ -537,7 +511,7 @@ async fn count(pool: &SqlitePool) -> Result<Option<Held>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Arm, ENOUGH_READ, Held, Report, refuse};
+    use super::{Arm, Held, Report, refuse};
     use crate::Error;
 
     /// A build that passes every guard, to be spoiled one arm at a time.
@@ -551,25 +525,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_hundredth_of_an_arm_reaching_nothing_is_allowed() {
-        let mut report = filled();
-        report.cards = Arm {
-            read: ENOUGH_READ,
-            missing: ENOUGH_READ / 100,
-        };
-        assert!(refuse(&report, None).is_ok());
-
-        report.cards.missing += 1;
-        assert!(matches!(
-            refuse(&report, None),
-            Err(Error::MissingRows {
-                what: "exact printings",
-                ..
-            })
-        ));
-    }
-
     /// The whole of a small arm can fail inside a share a large one passes,
     /// which is what one denominator over all four would have allowed.
     #[test]
@@ -579,9 +534,11 @@ mod tests {
             read: 100_000,
             missing: 0,
         };
+        // Small, and lost whole: a hundred rows is where a share starts to
+        // mean anything, and every one of them went.
         report.cards = Arm {
-            read: ENOUGH_READ,
-            missing: ENOUGH_READ,
+            read: 100,
+            missing: 100,
         };
         assert!(matches!(
             refuse(&report, None),
@@ -590,18 +547,6 @@ mod tests {
                 ..
             })
         ));
-    }
-
-    /// Below that many rows one miss is already over the share, so it says
-    /// nothing and the guard holds off.
-    #[test]
-    fn a_small_arm_is_judged_on_being_empty_alone() {
-        let mut report = filled();
-        report.lists = Arm {
-            read: ENOUGH_READ - 1,
-            missing: ENOUGH_READ - 1,
-        };
-        assert!(refuse(&report, None).is_ok());
     }
 
     /// A sync that kept everything the last one wrote.

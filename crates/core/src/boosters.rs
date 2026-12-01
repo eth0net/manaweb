@@ -10,6 +10,7 @@ use manaweb_mtgjson::{Identity, Pull, Rows, Sheet, Slot, Variant};
 use sqlx::{Sqlite, SqlitePool, Transaction};
 use uuid::Uuid;
 
+use crate::sync::Arm;
 use crate::{Error, Result};
 
 /// A sheet's own key, which is a set's and a configuration's before it is a
@@ -22,17 +23,6 @@ fn code(set_code: &str) -> String {
     set_code.to_lowercase()
 }
 
-/// Pool rows allowed to reach no printing before the sync is refused.
-///
-/// Every one measured was a printing the cache holds and does not export,
-/// which is counted apart; this is for the other kind, a sheet naming cards
-/// the cache has never heard of.
-const ALLOWED_MISSING: f64 = 0.01;
-
-/// Below this many pool rows the share above means little, so only an empty
-/// sync is refused.
-const ENOUGH_READ: i64 = 1_000;
-
 /// How much of the last sheet count a new one has to keep.
 const LEAST_KEPT: f64 = 0.95;
 
@@ -41,15 +31,14 @@ const LEAST_KEPT: f64 = 0.95;
 pub struct Report {
     pub sheets: i64,
     pub variants: i64,
-    pub slots: i64,
-    /// Cards placed on sheets.
-    pub pool: i64,
-    /// Of those, the ones the cache exports no position for. Every card of a
-    /// digital configuration is one, which is the whole of sixteen of them.
+    /// Slot rows, and those naming a sheet this build does not carry.
+    pub slots: Arm,
+    /// Cards placed on sheets, and those reaching no printing at all: a uuid
+    /// the identifier tables do not carry, or one the cache has never held.
+    pub pool: Arm,
+    /// Of those placed, the ones the cache exports no position for. Every card
+    /// of a digital configuration is one, which is the whole of sixteen.
     pub digital: i64,
-    /// Pool rows reaching no printing at all: a uuid the identifier tables do
-    /// not carry, or a printing the cache has never held.
-    pub missing: i64,
 }
 
 /// The five tables one sync reads, opened by the caller so tests can hand it
@@ -97,9 +86,9 @@ pub async fn replace(pool: &SqlitePool, tables: Tables) -> Result<Report> {
     let ids = write_sheets(&mut tx, &mut sheets, &mut report).await?;
     write_variants(&mut tx, &mut variants, &mut report).await?;
     write_slots(&mut tx, &mut slots, &ids, &mut report).await?;
-    let read = write_pool(&mut tx, &mut pulls, &ids, &printing, &mut report).await?;
+    write_pool(&mut tx, &mut pulls, &ids, &printing, &mut report).await?;
 
-    refuse(&report, read, before)?;
+    refuse(&report, before)?;
     report.digital = digital(&mut tx).await?;
     tx.commit().await?;
     Ok(report)
@@ -188,7 +177,7 @@ async fn write_slots(
     while let Some(slot) = rows.try_next().await? {
         let key = (code(&slot.set_code), slot.booster_name, slot.sheet_name);
         let Some(&sheet_id) = ids.get(&key) else {
-            report.missing += 1;
+            report.slots.saw(false);
             continue;
         };
         sqlx::query("INSERT INTO booster_slots (sheet_id, variant, picks) VALUES (?, ?, ?)")
@@ -197,26 +186,24 @@ async fn write_slots(
             .bind(slot.sheet_picks)
             .execute(&mut **tx)
             .await?;
-        report.slots += 1;
+        report.slots.saw(true);
     }
     Ok(())
 }
 
-/// The pool, answering how many rows it read: what the refusal below is a
-/// share of, which is not the same as what was written.
+/// The pool, every row counted against its own arm: a slot reaching no sheet
+/// is a different population and says nothing about this one.
 async fn write_pool(
     tx: &mut Transaction<'_, Sqlite>,
     rows: &mut Rows<Pull>,
     ids: &Sheets,
     printing: &HashMap<Uuid, Uuid>,
     report: &mut Report,
-) -> Result<i64> {
-    let mut read = 0i64;
+) -> Result<()> {
     while let Some(pull) = rows.try_next().await? {
-        read += 1;
         let key = (code(&pull.set_code), pull.booster_name, pull.sheet_name);
         let (Some(&sheet_id), Some(&card)) = (ids.get(&key), printing.get(&pull.card_uuid)) else {
-            report.missing += 1;
+            report.pool.saw(false);
             continue;
         };
         // Selected from `cards` rather than bound, so a printing the cache
@@ -231,13 +218,9 @@ async fn write_pool(
         .execute(&mut **tx)
         .await?
         .rows_affected();
-        if placed == 0 {
-            report.missing += 1;
-        } else {
-            report.pool += 1;
-        }
+        report.pool.saw(placed > 0);
     }
-    Ok(read)
+    Ok(())
 }
 
 /// The guards, each of which leaves the booster cache that is published where
@@ -246,16 +229,18 @@ async fn write_pool(
     clippy::cast_precision_loss,
     reason = "a build of 2^53 rows is not the one being read"
 )]
-fn refuse(report: &Report, read: i64, before: Option<i64>) -> Result<()> {
-    if report.sheets == 0 || report.pool == 0 {
+fn refuse(report: &Report, before: Option<i64>) -> Result<()> {
+    if report.sheets == 0 || report.pool.placed() == 0 {
         return Err(Error::EmptySync);
     }
-    if read >= ENOUGH_READ && report.missing as f64 > read as f64 * ALLOWED_MISSING {
-        return Err(Error::MissingRows {
-            missing: report.missing,
-            read,
-            what: "pool rows",
-        });
+    for (what, arm) in [("slot rows", report.slots), ("pool rows", report.pool)] {
+        if arm.lost() {
+            return Err(Error::MissingRows {
+                missing: arm.missing,
+                read: arm.read,
+                what,
+            });
+        }
     }
     if let Some(before) = before
         && (report.sheets as f64) < before as f64 * LEAST_KEPT
@@ -290,9 +275,44 @@ async fn digital(tx: &mut Transaction<'_, Sqlite>) -> Result<i64> {
 
 /// Sheets held before this sync, which is what its own count is weighed
 /// against. `None` where the cache holds none yet.
+// todo(sync-history): a live count, so a card sync having cleared these
+// tables leaves the next build with nothing to be weighed against.
 async fn count(pool: &SqlitePool) -> Result<Option<i64>> {
     let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM booster_sheets")
         .fetch_one(pool)
         .await?;
     Ok((count > 0).then_some(count))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Report, refuse};
+    use crate::Error;
+    use crate::sync::Arm;
+
+    /// Slots and pool rows are two populations, and a slot naming no sheet
+    /// used to be counted against how many pool rows were read.
+    #[test]
+    fn a_slot_reaching_no_sheet_is_not_judged_by_the_pool() {
+        let report = Report {
+            sheets: 17,
+            slots: Arm {
+                read: 1_000,
+                missing: 1_000,
+            },
+            pool: Arm {
+                read: 100_000,
+                missing: 0,
+            },
+            ..Report::default()
+        };
+
+        assert!(matches!(
+            refuse(&report, None),
+            Err(Error::MissingRows {
+                what: "slot rows",
+                ..
+            })
+        ));
+    }
 }
