@@ -40,7 +40,7 @@ const SHIPPED: [(i64, &str, &str); 8] = [
     (
         7,
         "0007_boosters.sql",
-        "2ed8381006b8962b7455e7f04d500739362c3eba6f8d8b3344c2d0b7de1aef275a87b1fa65b74c4521e50ce0b5f42e77",
+        "fcc43fa7a0cfc2f6e6b332493b8fa7eab576b94069878e01da4e53c831ce0fc277ca295bb0c6204f5f512d2107161fe5",
     ),
     (
         8,

@@ -52,7 +52,9 @@ CREATE TABLE booster_pool (
     scryfall_id TEXT    NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
     weight      INTEGER NOT NULL,
     PRIMARY KEY (sheet_id, scryfall_id)
-) STRICT;
+-- The largest table here by a long way, and three narrow columns, so holding
+-- the key once rather than beside a rowid saves a third of it.
+) STRICT, WITHOUT ROWID;
 
 -- Answers the card's own direction: which sheets, and so which products, a
 -- printing can come out of.
