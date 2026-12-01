@@ -343,6 +343,12 @@ so it is no laundering step for anything Scryfall's terms already govern.
   are separate syncs, so no guard inside either can say; it wants a count run
   once both are filled. The same goes for a slot naming a variant with no
   weight beside it.
+- **What a build is weighed against, once the cards beneath it have gone.**
+  Each of these reads its own tables live to find what the last sync left,
+  where the card sync reads a figure it wrote down. A card sync empties these,
+  so the build after one finds nothing to weigh itself against and publishes
+  whatever arrives. A row per attempt would carry the figure instead, and would
+  also leave a refused build a trace, which it has none of today.
 - **Whether a product holds another that holds it.** The config tree cannot
   cycle, each child being written under a parent already walked, but the sealed
   graph has nothing stopping one. Unmeasured, and a client walking it has no

@@ -275,8 +275,7 @@ async fn digital(tx: &mut Transaction<'_, Sqlite>) -> Result<i64> {
 
 /// Sheets held before this sync, which is what its own count is weighed
 /// against. `None` where the cache holds none yet.
-// todo(sync-history): a live count, so a card sync having cleared these
-// tables leaves the next build with nothing to be weighed against.
+// todo(sync-history): weighed against a live count — `docs/products.md`.
 async fn count(pool: &SqlitePool) -> Result<Option<i64>> {
     let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM booster_sheets")
         .fetch_one(pool)
