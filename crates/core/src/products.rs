@@ -55,6 +55,8 @@ pub struct Report {
     pub contents: i64,
     /// Board entries folded onto another naming the same printing and finish.
     pub merged: i64,
+    /// Decklists that placed no card at all, which is a list in name only.
+    pub empty: i64,
     /// Decklist entries, keyed by uuid against both identifier tables.
     pub boards: Arm,
     /// Exact printings a product names, by set and collector number.
@@ -173,7 +175,11 @@ async fn write_decks(
         lists.insert((set_code, deck.name.clone()), id);
         report.decks += 1;
 
+        let before = report.deck_cards;
         write_boards(tx, id, &deck, printing, report).await?;
+        if report.deck_cards == before {
+            report.empty += 1;
+        }
     }
     Ok(lists)
 }
@@ -376,12 +382,13 @@ async fn write_config(
         .bind(&pack.code)
         .execute(&mut **tx)
         .await?;
-        // A booster config and a piece of cardboard resolve against nothing,
-        // so neither can go missing and neither carries an arm.
+        // The other cache is a separate sync, so nothing here can say whether
+        // this one reaches a sheet — todo(refresh).
         *at += 1;
         report.contents += 1;
     }
     for piece in &contents.other {
+        // A name and nothing to resolve it against, so no arm.
         sqlx::query("INSERT INTO product_other (config_id, position, name) VALUES (?, ?, ?)")
             .bind(config)
             .bind(*at)

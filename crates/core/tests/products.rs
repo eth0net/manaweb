@@ -133,6 +133,9 @@ async fn every_table_lands_and_the_contents_resolve() {
     assert_eq!(report.contents, 106);
     // A scene box names a list MTGJSON does not publish, which is the only
     // thing in the fixture reaching nothing — as it is in the live tables.
+    // The twenty a battle pack picks between, whose boards this fixture
+    // leaves out: they are here to be named, not to hold cards.
+    assert_eq!(report.empty, 20);
     assert_eq!(report.lists.missing, 1);
     // One board entry names no id at all, which some builds hold and this one
     // does not — see the fixture note above.
