@@ -73,10 +73,13 @@ JSON inside their columns carries it lower, so a product's contents joins
 neither the booster tables nor `setDecks` untouched. The cache spells it lower,
 which settles which way to fold.
 
-**Join on the pair and leave `lang` out of it.** The index invites pinning it
-to `en`, which silently drops a printing Default Cards holds in one other
-language alone — Phyrexian `one` #283 and `pmei` #2023-1 are two of these 590.
-Without it the pair is still unique, over all 119,509 in the cache.
+**Join on the pair and leave `lang` out of it.** It stops being unique the day
+a language pack lands: two rows come back for one position and the insert dies
+on the contents table's own key, naming neither languages nor the pair. The
+index invites pinning it to `en`, which silently drops a printing Default Cards
+holds in one other language alone — Phyrexian `one` #283 and `pmei` #2023-1 are
+two of these 590. Without it the pair is still unique, over all 119,509 in the
+cache.
 
 **Decklists need the uuid map, and that is where the volume is.** Every board
 keys by MTGJSON's own uuid and nothing else, so reaching them means
@@ -291,8 +294,26 @@ out the sync that most wants it. The counts have to outlive the clear, which
 means a row per sync of these caches, as the card sync already keeps.
 
 How much of an arm may reach nothing before a sync is refused is set at a
-hundredth, measured against three arms that resolve whole and a fourth that
-loses four decklists in fourteen thousand.
+hundredth. Three arms lose nothing against the live tables and the fourth loses
+four decklists in fourteen thousand, so for the large arms that is wide: a
+hundredth of the board entries is over a thousand rows. For the exact printings
+it is six, against a population that resolves whole today — which is the arm to
+watch, not the one to widen.
+
+**The sync writes a row at a time, and that is the shape to keep.** Measured
+against the real schema, 120,000 rows one statement at a time take ~2.1s
+against ~0.2s in batches of five hundred. Ten times is two seconds, and the
+whole of both syncs comes to under ten a week. What a batch costs is the
+per-row answer about whether that row reached a printing, which every guard
+above is built from. Selecting the printing rather than binding it costs about
+half of that again, and buys the same answer without a set of every id in the
+cache held beside the two identifier maps.
+
+**The pool holds its key once.** `booster_pool` is the largest table here and
+three narrow columns, so its primary key as a separate index was a full second
+copy: 41.5MB against 26.4MB for the same 302,036 rows, a third of it. The same
+change buys `deck_cards` five percent, both its other indexes growing to carry
+a four-column key, so only the pool takes it.
 
 ## Licensing
 
@@ -318,6 +339,18 @@ so it is no laundering step for anything Scryfall's terms already govern.
 
 - **Totality.** Three sets were checked card-for-card, not the whole corpus.
   Count before anything depends on every printing being present.
+- **Whether a pack names a config the booster tables carry.** The two caches
+  are separate syncs, so no guard inside either can say; it wants a count run
+  once both are filled. The same goes for a slot naming a variant with no
+  weight beside it.
+- **Whether a product holds another that holds it.** The config tree cannot
+  cycle, each child being written under a parent already walked, but the sealed
+  graph has nothing stopping one. Unmeasured, and a client walking it has no
+  depth to stop at.
+- **Whether a count of none ever arrives.** Both counts are unsigned, so a
+  negative cannot, and a zero would land a row saying you get none of the
+  thing. Nothing checks it because nothing has measured whether the feed writes
+  one.
 - **Whether a token named twice is two of it.** Forty entries do, and the
   counts are summed on the reading that each row is a count of cards. The other
   reading is one token listed once per card that makes it.
