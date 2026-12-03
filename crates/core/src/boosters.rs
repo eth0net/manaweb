@@ -230,7 +230,11 @@ async fn write_pool(
     reason = "a build of 2^53 rows is not the one being read"
 )]
 fn refuse(report: &Report, before: Option<i64>) -> Result<()> {
-    if report.sheets == 0 || report.pool.placed() == 0 {
+    if report.sheets == 0
+        || report.variants == 0
+        || report.slots.placed() == 0
+        || report.pool.placed() == 0
+    {
         return Err(Error::EmptySync);
     }
     for (what, arm) in [("slot rows", report.slots), ("pool rows", report.pool)] {
@@ -295,9 +299,10 @@ mod tests {
     fn a_slot_reaching_no_sheet_is_not_judged_by_the_pool() {
         let report = Report {
             sheets: 17,
+            variants: 40,
             slots: Arm {
                 read: 1_000,
-                missing: 1_000,
+                missing: 500,
             },
             pool: Arm {
                 read: 100_000,

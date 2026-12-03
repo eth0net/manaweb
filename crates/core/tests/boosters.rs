@@ -246,6 +246,66 @@ async fn a_sync_before_the_cards_refuses() {
     assert_eq!(sheets, 0, "a refused sync should write nothing");
 }
 
+/// A sheet is what a pack draws from and a slot is what makes it a pack, so
+/// a build carrying every sheet and no slot is not one to publish.
+#[tokio::test]
+async fn a_build_with_no_slots_is_refused() {
+    let (pool, _) = synced().await;
+    let last = held(&pool).await;
+
+    let refused = boosters::replace(
+        &pool,
+        Tables {
+            identities: rows(IDENTITIES),
+            sheets: rows(SHEETS),
+            variants: rows(WEIGHTS),
+            slots: rows("setCode,boosterName,boosterIndex,sheetName,sheetPicks\n"),
+            pool: rows(SHEET_CARDS),
+        },
+    )
+    .await;
+
+    assert!(
+        matches!(refused, Err(Error::EmptySync)),
+        "expected an empty sync, got {refused:?}"
+    );
+    assert_eq!(
+        held(&pool).await,
+        last,
+        "the last good sync should still be there"
+    );
+}
+
+/// Every slot names a variant, so a build with no weights leaves each one
+/// with no share of the pack behind it.
+#[tokio::test]
+async fn a_build_with_no_variants_is_refused() {
+    let (pool, _) = synced().await;
+    let last = held(&pool).await;
+
+    let refused = boosters::replace(
+        &pool,
+        Tables {
+            identities: rows(IDENTITIES),
+            sheets: rows(SHEETS),
+            variants: rows("setCode,boosterName,boosterIndex,boosterWeight\n"),
+            slots: rows(CONTENTS),
+            pool: rows(SHEET_CARDS),
+        },
+    )
+    .await;
+
+    assert!(
+        matches!(refused, Err(Error::EmptySync)),
+        "expected an empty sync, got {refused:?}"
+    );
+    assert_eq!(
+        held(&pool).await,
+        last,
+        "the last good sync should still be there"
+    );
+}
+
 /// A refusal rolls back, so the previous build stays published rather than
 /// being replaced by half of a worse one.
 #[tokio::test]
