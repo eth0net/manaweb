@@ -341,8 +341,12 @@ so it is no laundering step for anything Scryfall's terms already govern.
   Count before anything depends on every printing being present.
 - **Whether a pack names a config the booster tables carry.** The two caches
   are separate syncs, so no guard inside either can say; it wants a count run
-  once both are filled. The same goes for a slot naming a variant with no
-  weight beside it.
+  once both are filled.
+- **Whether every slot names a variant that carries a weight.** Unlike the pack
+  above this needs no second cache: the weights arrive in the same build and
+  are written first, so a map of them would answer it the way the sheets
+  already are. A build with none of them is refused; one slot naming one
+  variant of several that never arrived is not.
 - **What a build is weighed against, once the cards beneath it have gone.**
   Each of these reads its own tables live to find what the last sync left,
   where the card sync reads a figure it wrote down. A card sync empties these,
