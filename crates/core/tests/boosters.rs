@@ -145,6 +145,31 @@ async fn every_table_lands_and_the_pool_resolves() {
     assert_eq!(report.digital, 0);
 }
 
+/// A slot names its sheet by name, and a build that drops the sheet leaves
+/// the configuration one pick short with nothing on the row to say so.
+#[tokio::test]
+async fn a_slot_naming_no_sheet_is_counted() {
+    let pool = seeded().await;
+
+    let mut slots = CONTENTS.to_string();
+    slots.push_str("blb,play,0,noSuchSheet,1\n");
+    let report = boosters::replace(
+        &pool,
+        Tables {
+            identities: rows(IDENTITIES),
+            sheets: rows(SHEETS),
+            variants: rows(WEIGHTS),
+            slots: rows(&slots),
+            pool: rows(SHEET_CARDS),
+        },
+    )
+    .await
+    .expect("the build should still sync");
+
+    assert_eq!(report.slots.missing, 1);
+    assert_eq!(report.slots.placed(), 69);
+}
+
 /// A sheet belongs to one configuration of one set, so the same name under
 /// two of them is two sheets and not a collision.
 #[tokio::test]

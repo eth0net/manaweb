@@ -173,6 +173,31 @@ async fn every_table_lands_and_the_contents_resolve() {
     assert_eq!(report.digital, 2);
 }
 
+/// A box names what it holds by uuid, and a build that drops that product
+/// leaves the box reading as sealed with nothing inside it.
+#[tokio::test]
+async fn a_sealed_entry_naming_no_product_is_counted() {
+    let pool = seeded().await;
+
+    let report = products::replace(
+        &pool,
+        Tables {
+            identities: rows(IDENTITIES),
+            tokens: rows(TOKENS),
+            products: rows(&PRODUCTS.replace(
+                r#"""uuid"":""9cb54c6c-1363-501f-8395-d94f9a5c4085""}]"#,
+                r#"""uuid"":""00000000-0000-5000-8000-000000000000""}]"#,
+            )),
+            decks: rows(DECKS),
+        },
+    )
+    .await
+    .expect("the build should still sync");
+
+    assert_eq!(report.sealed.missing, 1);
+    assert_eq!(report.sealed.placed(), 4);
+}
+
 /// The set code is MTGJSON's upper case going in and the cache's lower case
 /// coming out, or a product joins nothing it belongs to.
 #[tokio::test]
