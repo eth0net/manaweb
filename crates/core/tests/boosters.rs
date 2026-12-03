@@ -306,6 +306,44 @@ async fn a_build_with_no_variants_is_refused() {
     );
 }
 
+/// Every sheet can arrive whole while the rows they draw on do not, so a
+/// count of sheets alone would publish a pool cut to a fraction of itself.
+#[tokio::test]
+async fn a_build_losing_most_of_its_pool_is_refused() {
+    let (pool, _) = synced().await;
+    let last = held(&pool).await;
+
+    let mut head = SHEET_CARDS.lines().take(3).collect::<Vec<_>>().join("\n");
+    head.push('\n');
+    let refused = boosters::replace(
+        &pool,
+        Tables {
+            identities: rows(IDENTITIES),
+            sheets: rows(SHEETS),
+            variants: rows(WEIGHTS),
+            slots: rows(CONTENTS),
+            pool: rows(&head),
+        },
+    )
+    .await;
+
+    assert!(
+        matches!(
+            refused,
+            Err(Error::ShrunkSync {
+                what: "pool rows",
+                ..
+            })
+        ),
+        "expected a shrunk pool, got {refused:?}"
+    );
+    assert_eq!(
+        held(&pool).await,
+        last,
+        "the last good sync should still be there"
+    );
+}
+
 /// A refusal rolls back, so the previous build stays published rather than
 /// being replaced by half of a worse one.
 #[tokio::test]

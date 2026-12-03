@@ -26,6 +26,16 @@ fn code(set_code: &str) -> String {
 /// How much of the last sheet count a new one has to keep.
 const LEAST_KEPT: f64 = 0.95;
 
+/// What the cache held before a replace, each count weighed against the one
+/// this sync wrote. A sheet count alone says nothing about a file truncated
+/// below it: the sheets arrive whole and the rows they draw on do not.
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    sheets: i64,
+    slots: i64,
+    pool: i64,
+}
+
 /// What one replace did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Report {
@@ -229,7 +239,7 @@ async fn write_pool(
     clippy::cast_precision_loss,
     reason = "a build of 2^53 rows is not the one being read"
 )]
-fn refuse(report: &Report, before: Option<i64>) -> Result<()> {
+fn refuse(report: &Report, before: Option<Held>) -> Result<()> {
     if report.sheets == 0
         || report.variants == 0
         || report.slots.placed() == 0
@@ -246,14 +256,20 @@ fn refuse(report: &Report, before: Option<i64>) -> Result<()> {
             });
         }
     }
-    if let Some(before) = before
-        && (report.sheets as f64) < before as f64 * LEAST_KEPT
-    {
-        return Err(Error::ShrunkSync {
-            written: report.sheets,
-            before,
-            what: "sheets",
-        });
+    if let Some(before) = before {
+        for (what, written, was) in [
+            ("sheets", report.sheets, before.sheets),
+            ("slot rows", report.slots.placed(), before.slots),
+            ("pool rows", report.pool.placed(), before.pool),
+        ] {
+            if (written as f64) < was as f64 * LEAST_KEPT {
+                return Err(Error::ShrunkSync {
+                    written,
+                    before: was,
+                    what,
+                });
+            }
+        }
     }
     Ok(())
 }
@@ -277,14 +293,21 @@ async fn digital(tx: &mut Transaction<'_, Sqlite>) -> Result<i64> {
     Ok(count)
 }
 
-/// Sheets held before this sync, which is what its own count is weighed
-/// against. `None` where the cache holds none yet.
+/// What this sync is weighed against. `None` where the cache holds none yet.
 // todo(sync-history): weighed against a live count — `docs/products.md`.
-async fn count(pool: &SqlitePool) -> Result<Option<i64>> {
-    let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM booster_sheets")
-        .fetch_one(pool)
-        .await?;
-    Ok((count > 0).then_some(count))
+async fn count(db: &SqlitePool) -> Result<Option<Held>> {
+    let (sheets, slots, pool): (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM booster_sheets),
+                (SELECT count(*) FROM booster_slots),
+                (SELECT count(*) FROM booster_pool)",
+    )
+    .fetch_one(db)
+    .await?;
+    Ok((sheets > 0).then_some(Held {
+        sheets,
+        slots,
+        pool,
+    }))
 }
 
 #[cfg(test)]
