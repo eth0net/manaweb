@@ -122,6 +122,29 @@ async fn a_card_sync_empties_this_cache_rather_than_hollowing_it() {
     assert_eq!(held(&pool).await, 0);
 }
 
+/// A card sync that refuses rolls back, and the clearing above is inside
+/// that same transaction — so the guards meant to keep a bad build off the
+/// catalog keep it off this cache too.
+#[tokio::test]
+async fn a_refused_card_sync_leaves_this_cache_alone() {
+    let (pool, _) = synced().await;
+    let last = held(&pool).await;
+    assert!(last > 0, "the fixture should have landed");
+
+    let refused = cards::replace(
+        &pool,
+        &bulk(),
+        &mut CardStream::new(Cursor::new(Vec::new())),
+    )
+    .await;
+
+    assert!(
+        matches!(refused, Err(Error::EmptySync)),
+        "expected an empty sync, got {refused:?}"
+    );
+    assert_eq!(held(&pool).await, last);
+}
+
 #[tokio::test]
 async fn every_table_lands_and_the_contents_resolve() {
     let (_pool, report) = synced().await;
