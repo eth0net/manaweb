@@ -43,8 +43,8 @@ CREATE TABLE deck_cards (
     -- `mainBoard` and the six others, as MTGJSON names them. Main board and
     -- commander are the deck and the side board sits beside it; `planes` and
     -- `schemes` are decks of their own, for Planechase and Archenemy; and
-    -- `tokens` and `displayCommander` are not played, the latter being the
-    -- thick card the box shows.
+    -- `tokens` and `displayCommander` are what the product ships beside them,
+    -- each a printing of its own and held like any other.
     board       TEXT    NOT NULL,
     -- Where the entry sits on the board, which is the order the list was
     -- published in and the one to show by default. A repeat takes the place of
