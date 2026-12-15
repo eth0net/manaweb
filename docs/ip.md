@@ -1,6 +1,7 @@
 # Licensing and IP
 
 What can be built and charged for, and under what license it ships.
+
 - **AGPL-3.0-only** for the AppView — server, web UI, the running service.
 - **MIT** for `lexicons/`. NSID schemas are shared vocabulary and the point is
   other people adopting them; copyleft on a schema file discourages exactly
@@ -50,6 +51,7 @@ is read by some as barring apps outright, which sits awkwardly against the many
 MTG apps nobody has bothered. Unresolved, not permission.
 
 **Scryfall API terms**, enforced by blocking API access:
+
 - No paywalling their data — no payment, subscription, survey or channel-follow
   in exchange for access. With accounts, users must still reach card data
   anonymously or free.

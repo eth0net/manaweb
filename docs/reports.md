@@ -8,6 +8,7 @@ overturned on 4 Oct and are marked where they were made.
 
 Two scanner faults, both measurement-blocked, and the measurement wants frames
 nobody has:
+
 - **A card found where there is none**, against a busy background. The flood
   share guard takes this from 74% of such pictures to a tenth, and a tenth is
   what is being seen. Tightening that number is ruled out in `scanner.md` — it
@@ -239,6 +240,7 @@ is a decision to make with real frames rather than now.
 
 Named here so the corpora are collected with them in mind, not because either
 is settled.
+
 - **Texture outside the quad**, for the card found in clutter. `scanner.md`
   names the discriminator already, under the flood share guard. Nothing
   measures it today.

@@ -14,8 +14,7 @@ both against a cache synced from the Default Cards of 2026-11-16.
 whole catalog is one small file rather than a slice of a large one. ~4,400
 products across 353 set codes, reaching back to the 1990s.
 
-`contents` is a union of seven arrays, and
-**which one a product has decides
+`contents` is a union of seven arrays, and **which one a product has decides
 whether the answer is a fact or a probability**:
 
 | kind       | products | holds                               | answer |
@@ -41,13 +40,12 @@ A product may carry several. `sealed` recurses — a booster box is 36 of a pack
 — so it bottoms out in whichever kind the thing it names has. So does
 `variable`: a config is a whole `contents`, nested configs and all.
 
-**A config can carry more than one `variable`, and they are not alternatives
-to each other.**
-Two products do it, both battle packs: `M12`'s holds four of them inside one
-option, each between two decklists, so a copy has four packs rather than one,
-and the combinations run to sixteen. Flattened into a single list of options it
-reads as eight, and each one's odds halve. 26 nodes branch this way, nesting
-two deep in `M13`'s.
+**A config can carry more than one `variable`, and they are not alternatives to
+each other.** Two products do it, both battle packs: `M12`'s holds four of them
+inside one option, each between two decklists, so a copy has four packs rather
+than one, and the combinations run to sixteen. Flattened into a single list of
+options it reads as eight, and each one's odds halve. 26 nodes branch this way,
+nesting two deep in `M13`'s.
 
 **A booster is a weighted model, not a list.** A set's `booster` object is
 keyed by config name, each config a weighted choice of layout over weighted

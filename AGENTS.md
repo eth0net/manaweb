@@ -62,6 +62,7 @@ enforces it; `typos.toml` says what it skips.
 
 This is an **AppView** in atproto terms, not a normal app-owns-its-data
 backend:
+
 - **User data** (collection entries, decks, eventually shared/published state)
   are atproto records written to _the user's own PDS_, not our database. We
   don't host user data.
@@ -104,9 +105,9 @@ backend:
   per Scryfall's own guidance.
 - Default Cards is one row per printing, English only where that printing has
   an English version, so it omits most non-English printings — 2,635 of its
-  paper rows are another language, and no printing appears twice — so
-  **a CSV import of a non-English collection can't resolve its print ids** and
-  All Cards (392MB) is a v0 need — as a build input, filtered to what the cache
+  paper rows are another language, and no printing appears twice — so **a CSV
+  import of a non-English collection can't resolve its print ids** and All
+  Cards (392MB) is a v0 need — as a build input, filtered to what the cache
   lacks rather than to non-English, never as the cache itself. Default Cards is
   what the server holds and what every client gets; the rest is language packs,
   chosen at onboarding or from settings. A pack covers what its language was
@@ -154,11 +155,9 @@ backend:
   own, in exactly one _container_ (binder, box, deck box). A _design_ — deck or
   list — is card references you may or may not own; a wishlist is a design with
   no deck metadata.
-- "Built" is not stored. It's derived, and
-  **scoped by whether the deck has a
-  container**:
-  with one it means "how much is physically in that deck box", without one it
-  means "do you own enough copies anywhere". No setting needed.
+- "Built" is not stored. It's derived, and **scoped by whether the deck has a
+  container**: with one it means "how much is physically in that deck box",
+  without one it means "do you own enough copies anywhere". No setting needed.
 - Design entries carry `oracle_id` (required) and `scryfall_id` (optional).
   Rules reasoning — legality, EDHREC — keys on `oracle_id`; display and flavor
   key on the print. Omitting the print means "any printing". Deck and list
@@ -199,15 +198,14 @@ backend:
 - **Frontend**: TypeScript, built with **Bun** (not npm), lives in `web/`. PWA
   with a service worker — client-side caching (IndexedDB) of the card catalog
   is core to keeping server load light, especially for manual search.
-- **Deploy**: Pages for the app, R2 for the catalog, which
-  **reverses the
-  earlier `rust-embed` decision**
-  — there is nothing to embed, and Bun never enters a Rust build at all. The
-  binary writes a catalog directory (`MANAWEB_CATALOG`) and uploads it through
-  `crates/objects`, which is also the `manaweb-upload` tool — the host runs a
-  container and has no checkout to run a recipe from. Each artifact set lands
-  under its own prefix, the catalog under `catalog/`. Still a `justfile` rather
-  than `build.rs`, for the same reason as before.
+- **Deploy**: Pages for the app, R2 for the catalog, which **reverses the
+  earlier `rust-embed` decision** — there is nothing to embed, and Bun never
+  enters a Rust build at all. The binary writes a catalog directory
+  (`MANAWEB_CATALOG`) and uploads it through `crates/objects`, which is also
+  the `manaweb-upload` tool — the host runs a container and has no checkout to
+  run a recipe from. Each artifact set lands under its own prefix, the catalog
+  under `catalog/`. Still a `justfile` rather than `build.rs`, for the same
+  reason as before.
 - **Local dev**: frontend runs its own dev server (`bun run dev`, hot reload)
   fetching the catalog from the binary's site directory. Nothing has to be
   built into anything.

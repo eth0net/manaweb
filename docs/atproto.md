@@ -7,6 +7,7 @@ Manaweb is an MTG app, and a segment added against a game that may never exist
 would sit in every record forever. That reverses an earlier decision — the
 original argument was firehose filtering and cheap optionality, but filtering
 by NSID stays clean either way, and the optionality was speculation.
+
 - **Records sit flat under `app.manaweb.*`**, with an area segment only where a
   genuine cluster earns one. Surveyed 2026-09-07: Leaflet, Streamplace,
   Frontpage and Standard all put their record types directly under the app
@@ -31,12 +32,10 @@ by NSID stays clean either way, and the optionality was speculation.
 
 ## Import speed is the Phase 0 constraint
 
-Measured against the reference PDS, not assumed. `applyWrites` caps at
-**200
-writes per call**
-with a 1MB body, and writes are rate-limited per account in two windows:
-`repo-write-hour` 5,000 points and `repo-write-day` 35,000, where a create
-costs 3 points. So **1,666 creates an hour, 11,666 a day**.
+Measured against the reference PDS, not assumed. `applyWrites` caps at **200
+writes per call** with a 1MB body, and writes are rate-limited per account in
+two windows: `repo-write-hour` 5,000 points and `repo-write-day` 35,000, where
+a create costs 3 points. So **1,666 creates an hour, 11,666 a day**.
 
 A 10,000-_stack_ import is therefore about six hours and 86% of the day's
 budget. A drain pays one point more than that: 199 creates and the delete that
@@ -118,11 +117,10 @@ remaining budget stepped down by that each time, to 282 at the last of them, so
 the arithmetic above is the server's arithmetic.
 
 **The header names whichever bucket has least left, which hides the one you
-care about.**
-The first calls reported `3000;w=300`, the per-IP bucket, falling one per
-request; only once it dropped below the write budget did the header switch to
-`5000;w=3600`. A client reading the figure without the policy would have paced
-against the wrong window.
+care about.** The first calls reported `3000;w=300`, the per-IP bucket, falling
+one per request; only once it dropped below the write budget did the header
+switch to `5000;w=3600`. A client reading the figure without the policy would
+have paced against the wrong window.
 
 **Pacing off the header meant no refusal at all** until a reload threw the
 deadline away. When one did arrive it carried `retry-after: 3363` and a
@@ -176,11 +174,10 @@ query parameters on the `client_id`, defaulting to `http://127.0.0.1/` and
 fine.
 
 **The dev server has to be reached at `http://127.0.0.1:<port>`, not
-`http://localhost:<port>`.**
-The rule inverts between the two fields: the client id must say `localhost`,
-and the redirect must not, because the provider refuses `localhost` as a
-redirect host. `@atproto/oauth-client-browser` hides this behind a hard
-redirect and then throws if the ports disagree.
+`http://localhost:<port>`.** The rule inverts between the two fields: the
+client id must say `localhost`, and the redirect must not, because the provider
+refuses `localhost` as a redirect host. `@atproto/oauth-client-browser` hides
+this behind a hard redirect and then throws if the ports disagree.
 
 Sessions have a ceiling. Any public client —
 `token_endpoint_auth_method: none`, not first-party — gets access tokens of 60
@@ -287,11 +284,10 @@ primary target: it is what almost every self-hoster has and what `bsky.social`
 serves, and a client that works nowhere else still works for nearly everyone.
 
 **A second implementation is still the cheap way to find a bug in our own
-assumptions**,
-because servers differ where OAuth bites and the difference is invisible until
-something 403s. Tranquil's per-permission consent screen was wanted to force a
-partial grant; this one grants what it is asked for, so that rig can wait until
-an implementation disagrees.
+assumptions**, because servers differ where OAuth bites and the difference is
+invisible until something 403s. Tranquil's per-permission consent screen was
+wanted to force a partial grant; this one grants what it is asked for, so that
+rig can wait until an implementation disagrees.
 
 **`rsky` is worth reading whether or not it is worth running.** It is the Rust
 one, so it is the implementation whose source we can work in, and its choices —
@@ -311,6 +307,7 @@ XRPC is nothing like gRPC despite the name: plain HTTP and JSON at
 query parameters, errors shaped `{"error": "...", "message": "..."}`. Adopting
 it is a path convention and a schema language over the HTTP we would write
 anyway, not a transport.
+
 - **The `rpc:` scope is defined in terms of XRPC methods**, so a call carrying
   the user's identity is expressible as a permission. A hand-rolled path isn't,
   and our client metadata already declares scopes.
@@ -320,11 +317,9 @@ anyway, not a transport.
 
 The catalog, its manifest and the health check stay plain HTTP — static files
 and operations, with nothing atproto about them. `/xrpc/` is a reserved
-top-level prefix, so both live on one server the way every PDS does.
-**No
-parallel REST mirror**:
-two surfaces for the same methods is two things to keep in sync, and an XRPC
-query is already a REST call.
+top-level prefix, so both live on one server the way every PDS does. **No
+parallel REST mirror**: two surfaces for the same methods is two things to keep
+in sync, and an XRPC query is already a REST call.
 
 Errors are stringly-typed, query inputs are flat so nested input needs a
 procedure with a body, and streaming is a separate `subscription` type over
@@ -334,6 +329,7 @@ websocket — which is how the firehose itself is defined.
 
 Three concerns that don't need the same domain, and conflating them is what
 makes migration look frightening:
+
 - **NSID root** — `app.manaweb.*`, from `manaweb.app`. Reverse-DNS, permanent,
   embedded in every record ever written, and it needs DNS control rather than
   hosting. Registered, so this is settled: after the first record exists it
@@ -361,13 +357,13 @@ retired signing key stays in the audit log keeping old commits verifiable.
 Neither server's choice of database enters it.
 
 **Swapping the software behind a settled name is an announcement, not an
-outage.**
-A sequence number is only a consumer's replay position, and correctness is
-answered per account: a break in a repository's commits marks that repository
-desynchronized and the consumer refetches its car, while a `#sync` event lets
-the new server assert each head rather than wait to be caught out. So the
-hostname can be permanent, which is what we want of it, since it is the
-`did:web`, the OAuth issuer and the name on every consent screen.
+outage.** A sequence number is only a consumer's replay position, and
+correctness is answered per account: a break in a repository's commits marks
+that repository desynchronized and the consumer refetches its car, while a
+`#sync` event lets the new server assert each head rather than wait to be
+caught out. So the hostname can be permanent, which is what we want of it,
+since it is the `did:web`, the OAuth issuer and the name on every consent
+screen.
 
 **The lock-in is the rotation key.** Only a rotation key can sign a PLC
 operation, and a PDS holds one of its own that is the sole entry on every
@@ -398,13 +394,11 @@ only our own disk, which separate accounts already do.
 Decks, lists and collections should be shareable — to Bluesky as a post, or as
 a link to show a friend what you own.
 
-Smaller than it sounds, because
-**atproto records are already publicly
-readable**.
-Sharing needs no permission system and no copy of the data, just a route taking
-a handle or DID plus an rkey and rendering what it fetches straight from that
-user's PDS. Posting to Bluesky is an ordinary `app.bsky.feed.post` through the
-same OAuth session.
+Smaller than it sounds, because **atproto records are already publicly
+readable**. Sharing needs no permission system and no copy of the data, just a
+route taking a handle or DID plus an rkey and rendering what it fetches
+straight from that user's PDS. Posting to Bluesky is an ordinary
+`app.bsky.feed.post` through the same OAuth session.
 
 The one genuinely server-side piece is OpenGraph meta tags, since link previews
 need markup at fetch time rather than after hydration. One of the few things
