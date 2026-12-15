@@ -5,25 +5,13 @@
 [advisories]
 # Waiving one needs a reason and a link here, not silence.
 ignore = [
-  # todo(sqlx): lift this once a release takes libsqlite3-sys 0.39. 0.9.0 is
-  # the current one and asks for ^0.37, so there is nothing to upgrade to and
-  # a patch is refused for not satisfying that.
-  # https://rustsec.org/advisories/RUSTSEC-2026-0459 — opening a database
-  # beside a `-wal` whose page size disagrees can hand back uninitialized
-  # memory as rows. Ours is written and read by the one process, on a box
-  # nobody else has, and the file re-derives from Scryfall if it ever looks
-  # wrong.
-  "RUSTSEC-2026-0459",
-  # todo(object_store): lift both once it moves off chrono. 0.14.2 is the
+  # todo(object_store): lift this once it moves off chrono. 0.14.3 is the
   # current one and still depends on it, so there is nothing to upgrade to.
   # https://rustsec.org/advisories/RUSTSEC-2026-0543 — chrono is unmaintained,
   # every version. No vulnerability named: it reaches us through the
   # timestamps object_store puts on a request, and our own use of it is two
   # lines of a test.
   "RUSTSEC-2026-0543",
-  # https://rustsec.org/advisories/RUSTSEC-2026-0542 — humantime, for wrapping
-  # chrono. Same path and the same reasoning.
-  "RUSTSEC-2026-0542",
 ]
 
 [licenses]
@@ -64,10 +52,7 @@ skip = [
   # sqlx's hashlink is a minor behind indexmap's. Gone when hashlink bumps.
   { crate = "hashbrown@0.16" },
   # object_store is on the newer RustCrypto line for its md-5 and sha2, where
-  # sqlx is still on the older one. One migration, four entries. Gone when sqlx
-  # takes sha2 0.11.
-  { crate = "block-buffer@0.10" },
-  { crate = "cpufeatures@0.2" },
+  # sqlx is still on the older one. Gone when sqlx takes sha2 0.11.
   { crate = "crypto-common@0.1" },
   { crate = "digest@0.10" },
   # object_store reads base64 0.23 where reqwest, hyper-util and sqlx read
@@ -78,6 +63,17 @@ skip = [
   # image's png reader is a minor behind the deflate crate under
   # async-compression. Gone when png takes miniz_oxide 0.9.
   { crate = "miniz_oxide@0.8" },
+  # object_store took parking_lot 0.13 and sqlx's futures-intrusive holds
+  # 0.12, which brings a lock_api, a parking_lot_core and a redox_syscall of
+  # its own. One migration, four entries. Gone when futures-intrusive bumps.
+  { crate = "parking_lot@0.12" },
+  { crate = "lock_api@0.4" },
+  { crate = "parking_lot_core@0.9" },
+  { crate = "redox_syscall@0.5" },
+  # jni, under the platform verifier reqwest uses, reads windows-link 0.100
+  # where chrono and parking_lot_core read 0.2. Windows alone compiles any of
+  # them. Gone when those two bump.
+  { crate = "windows-link@0.2" },
 ]
 
 [sources]
