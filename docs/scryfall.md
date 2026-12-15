@@ -72,10 +72,9 @@ Scryfall models the printing and stops there. A serialized card carries
 collector number `0`.
 
 **Neither the print-run size nor the individual number exists anywhere in
-Scryfall.**
-So "042/500" would be data we hold with nothing to validate it against, which
-is half of why a field for it is not worth having; the CSV survey below is the
-other half.
+Scryfall.** So "042/500" would be data we hold with nothing to validate it
+against, which is half of why a field for it is not worth having; the CSV
+survey below is the other half.
 
 ## Scryfall id migrations are smaller than they look
 
@@ -110,6 +109,7 @@ quantity 1 — can't be expressed in a lexicon anyway, so it would be a
 client-side rule other implementers break.
 
 Two columns we would silently drop, both worth settling before import ships:
+
 - **Price paid**, in three of five, and Dragon Shield adds date bought. That is
   collection data rather than market data, so it is not the Phase 2 price
   cache.
@@ -450,11 +450,10 @@ nowhere. Neither is `layout` — a card printed both normally and reversibly has
 two shapes, and that is a fact about the objects.
 
 **The split repairs reversible printings rather than merely deduplicating
-them.**
-They carry no top-level gameplay data at all, so there was nowhere for it to
-come from; the card's row is filled from the best-ranked printing and any field
-still missing from whichever printing has it. Every one of them now resolves to
-a card with a type line.
+them.** They carry no top-level gameplay data at all, so there was nowhere for
+it to come from; the card's row is filled from the best-ranked printing and any
+field still missing from whichever printing has it. Every one of them now
+resolves to a card with a type line.
 
 Best-ranked is not first-seen: a printing arriving later can displace what
 earlier ones established. The two merge either way round rather than the later
@@ -572,11 +571,10 @@ device keeps. Text is nearly half again on disk and a seventh on the wire,
 which is small in absolute terms and still a choice worth offering.
 
 **Which printings have a second image is a layout question the layout cannot
-quite answer.**
-Counted over the cache: `transform` 1,060 of 1,060, `modal_dfc` 327,
-`double_faced_token` 121 and `reversible_card` 83 all carry one on every row,
-and no other layout carries one at all — `front_card` and `prepare` are recent
-arrivals that do not. `art_series` is the exception that makes the rule
+quite answer.** Counted over the cache: `transform` 1,060 of 1,060, `modal_dfc`
+327, `double_faced_token` 121 and `reversible_card` 83 all carry one on every
+row, and no other layout carries one at all — `front_card` and `prepare` are
+recent arrivals that do not. `art_series` is the exception that makes the rule
 untrustworthy: 2,608 of 2,775 have a back, and of the 167 that do not, 162 are
 `missing` and never render anyway, leaving five printings whose layout promises
 an image Scryfall does not hold. So the client treats the layout as a reason to
@@ -602,9 +600,7 @@ artifact.
 Three things share a word otherwise, so each gets its own: a **card image** is
 a face rendered by Scryfall, six sizes of it, hotlinked and never re-served; an
 **artwork** is the illustration alone and the printings that share it, which
-`illustration_id` names and the printings file numbers; the
-**artwork
-index**
+`illustration_id` names and the printings file numbers; the **artwork index**
 is the part above. Scryfall themselves now serve a size called `art`, which is
 why the bare word is no use to us.
 
@@ -639,8 +635,7 @@ group number an artwork match names a card where a scanner needs a printing.
 Few cards carry faces the rules ever read, which is why the dominant class of
 divergence costs almost nothing to close — what it came to is below.
 
-**Two of the three are built, and the estimates were out in both
-directions.**
+**Two of the three are built, and the estimates were out in both directions.**
 The illustration group came in at the 0.63MB raw it predicted but 0.12MB brotli
 rather than 0.04MB; keywords at 0.18MB raw rather than 0.35MB, and 0.04MB
 brotli. Measured 2026-09-22 as columns in the files themselves rather than as
@@ -790,14 +785,12 @@ language — the base stays the base, and a reader who wants Japanese asks for
 Japanese.
 
 **Default Cards is not the English file**, which is the trap in filtering All
-Cards against it. It carries one row per printing in English
-_where that
-printing has an English version_,
-so 2,635 paper rows are not English at all — `fbb`, `4bb`, the
-Japanese-exclusive printings — and no set and collector number appears twice
-under two languages. Filtering All Cards on `lang <> 'en'` would therefore
-import those 2,635 a second time. What the filter has to exclude is what the
-cache already holds, not what is English.
+Cards against it. It carries one row per printing in English _where that
+printing has an English version_, so 2,635 paper rows are not English at all —
+`fbb`, `4bb`, the Japanese-exclusive printings — and no set and collector
+number appears twice under two languages. Filtering All Cards on `lang <> 'en'`
+would therefore import those 2,635 a second time. What the filter has to
+exclude is what the cache already holds, not what is English.
 
 ### Colors are stored as the wrong thing
 
@@ -899,11 +892,10 @@ one like it, but a version of its own would say so directly rather than
 inferring it from a table's absence.
 
 **Faces cost a third of the estimate, because most of what has them does not
-need them.**
-The estimate counted every card with a `card_faces` array, and two thirds of
-those are art series, which no rules question is ever asked of. Excluding them
-and keeping cards and tokens leaves 1,025 cards and 2,055 faces: 0.30MB raw and
-0.02MB brotli, against 0.67MB and 0.10MB predicted.
+need them.** The estimate counted every card with a `card_faces` array, and two
+thirds of those are art series, which no rules question is ever asked of.
+Excluding them and keeping cards and tokens leaves 1,025 cards and 2,055 faces:
+0.30MB raw and 0.02MB brotli, against 0.67MB and 0.10MB predicted.
 
 They ride as a column on the card row rather than a section of their own, which
 was not a choice — the reader takes the rows array as the file's last key, so a

@@ -5,6 +5,7 @@ What runs where, and why the AppView owns so little.
 **The browser writes directly to the user's PDS** with its own OAuth session —
 a public client using PKCE and DPoP, `client_id` being the URL of a static
 client metadata document we serve. Our server never proxies a write.
+
 - **No token state on the server.** Access, refresh and DPoP keys live in the
   browser, so they're not ours to lose. Store the DPoP key as a non-extractable
   `CryptoKey` and mean the CSP, because XSS becomes token compromise. Two
@@ -49,9 +50,8 @@ sync. Indexing earns its place at Phase 3.
 ## Two origins, because there are two cadences
 
 **Everything a browser fetches is static, and none of it comes from the
-binary.**
-It doesn't all come from one place either, because the app and the catalog
-change for different reasons:
+binary.** It doesn't all come from one place either, because the app and the
+catalog change for different reasons:
 
 |                              | origin                   | built from | changes on |
 | ---------------------------- | ------------------------ | ---------- | ---------- |
@@ -242,6 +242,7 @@ popup, and a transferred `ArrayBuffer` already copies nothing.
 ## Preview deployments
 
 Two Pages behaviors decide what a preview can do:
+
 - A custom domain attaches to a **branch**, so `dev.manaweb.app` serves the
   `dev` branch and a login callback sits on a host we control.
 - Pages **does not build previews for pull requests from forks**, so only
@@ -292,13 +293,12 @@ a second account.
 
 ## Storage: why SQL
 
-Document storage is atproto's job — PDSes hold the records. Ours is an
-_index
-over_
-them, and indexes want to be relational. We're choosing a store for queries,
-not documents, and the queries are joins, aggregates and point lookups with
-secondary indexes. An embedded KV store means hand-rolling every index with no
-query language; a document server contradicts the single-process decision.
+Document storage is atproto's job — PDSes hold the records. Ours is an _index
+over_ them, and indexes want to be relational. We're choosing a store for
+queries, not documents, and the queries are joins, aggregates and point lookups
+with secondary indexes. An embedded KV store means hand-rolling every index
+with no query language; a document server contradicts the single-process
+decision.
 
 Two SQLite specifics earn their keep. **FTS5** gives full-text card name search
 free, which is the server-side fallback a client-only design otherwise lacks.
@@ -383,6 +383,7 @@ per-user; fixed periodic jobs dominate. In v0 the AppView doesn't even watch
 the firehose. Per-user cost is a few index rows and a trickle of events —
 nobody edits a collection thousands of times a day. What scales is bandwidth
 for static artifacts, which a CDN fixes cheaply.
+
 - Client artifact: a few megabytes over the wire, sized in
   [`scryfall.md`](scryfall.md). Served by a CDN rather than by us; the shape is
   in [`scryfall.md`](scryfall.md).
@@ -406,6 +407,7 @@ line by line, and the scanner index build must not run on the VPS at all.
 
 What would break flat costs, likeliest first: a server-side scanner fallback,
 Explore's network-wide indexing, then price history's unbounded storage.
+
 - Cache the catalog in IndexedDB so manual search is client-side, not a
   round-trip per keystroke. Biggest lever for keeping the server light.
 
@@ -416,6 +418,7 @@ Standalone mode is a _smaller_ system: if the server owns the data the firehose
 disappears rather than needing a replacement, and OAuth becomes session auth.
 The risk isn't build effort later, it's atproto concepts leaking where they
 don't belong.
+
 - **`crates/core` compiles with no atproto dependency.** Domain types carry
   `scryfall_id`, quantity, finish, not at-uris and CIDs.
 - **Identity is an opaque internal id**, with DID as one mapping in a `users`
@@ -446,6 +449,7 @@ documented budget for a single event is five minutes, shorter than one gap
 between two write batches.
 
 So an import is not kept alive. It is made cheap to lose:
+
 - **Deadlines are instants, not delays.** Every wait is stored as the moment it
   ends, so a tab that was throttled, frozen, discarded or asleep reads the same
   deadline on waking. Timer throttling and machine sleep stop being correctness
@@ -454,10 +458,9 @@ So an import is not kept alive. It is made cheap to lose:
   fire. Chrome floors a hidden tab's wake-ups at one a minute, which costs a
   minute; a seven-minute timer fires whenever it likes after a sleep.
 - **The repo is the truth, and the device holds only what has not reached it
-  yet.**
-  Once the parts are uploaded there is no local state worth protecting: what is
-  left to write is what the repo still lists, so clearing the browser, changing
-  device or signing in somewhere new all resume the same import.
+  yet.** Once the parts are uploaded there is no local state worth protecting:
+  what is left to write is what the repo still lists, so clearing the browser,
+  changing device or signing in somewhere new all resume the same import.
 - **Resumption is a consequence of opening the app**, not of finding the page
   that started it. Which also means the runner cannot live in a component: a
   route change would end the import.

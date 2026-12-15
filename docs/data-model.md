@@ -6,6 +6,7 @@ reasoning behind their shape.
 
 Everything hangs off one question: do these cards physically exist in your
 possession, or are they a reference?
+
 - **Container** — a named physical place: binder, box, deck box. A record with
   a name and a kind.
 - **Collection entry** — a card you own, in exactly one container. Carries
@@ -29,6 +30,7 @@ you rob a deck for parts.
 entries wherever they live. Moving a card changes its container, not ownership.
 
 Consequences:
+
 - One record per collection stack, deck contents embedded as an array in the
   deck record. A 10k-card collection can't be one record; a 100-card deck
   shouldn't be 100.
@@ -56,6 +58,7 @@ Consequences:
 ## Interface — one model, separate views
 
 The model makes decks, binders and lists the same thing. The UI should hide it.
+
 - **Collection view** answers "where is my Sol Ring?" — every copy owned,
   grouped by container, naming the deck where the container is a deck box.
   That's why a deck references its container.
@@ -79,13 +82,11 @@ Four tabs, and a fifth once there is anything social to put in it:
 
     Cards · Collection · Decks · Lists    (· Feed, from Phase 3)
 
-Five is the ceiling, and what keeps it there is that
-**a tab is an object
-type, while segments say whose something is and what it is for**.
-Decks and Lists each carry Mine and Saved, `purpose` segments a list further,
-and Feed carries Following and Everyone, which is where exploring other
-people's decks lives. Whether you wrote a deck is a filter, not a different
-place to look.
+Five is the ceiling, and what keeps it there is that **a tab is an object type,
+while segments say whose something is and what it is for**. Decks and Lists
+each carry Mine and Saved, `purpose` segments a list further, and Feed carries
+Following and Everyone, which is where exploring other people's decks lives.
+Whether you wrote a deck is a filter, not a different place to look.
 
 Containers are a drill-down inside Collection rather than a peer of it, and a
 deck is one inside Decks: depth belongs to the view, breadth to the bar.
@@ -134,6 +135,7 @@ consent screen.
 
 Three numbers rather than one with a toggle, because they answer different
 questions:
+
 - **Owned** — every collection entry, summed. Cards in a deck box count: a deck
   box is a container, and what sits in it is still yours.
 - **Design** — a design's entries priced at the printing they name, or at the
@@ -152,7 +154,6 @@ its cards rather than where they sit.
 
 Proxies fill a slot and are worth nothing, so a deck's build and its value
 disagree deliberately.
-
 
 ### Editing a stack
 
@@ -182,13 +183,13 @@ Deleting a container unfiles what it held. A container names a place and not
 ownership, so losing the place cannot lose the cards — they go back to the
 unfiled pile, merging into whatever stack is already there.
 
-
 ### Signed out, signed in, and on this device only
 
 Three states, because reading needs no account and only writing needs somewhere
 to write. The catalog is client-side and public, so signed out already gets
 card search, printing comparison and a legality check against a pasted list,
 with no OAuth flow to get through first.
+
 - **Signed out** is the front page plus that search, and a scratch pad. Nothing
   persists, and the interface says so rather than quietly accumulating.
 - **Signed in** is the dashboard: your collection, your decks.
@@ -230,6 +231,7 @@ the design you have).
 
 Build completeness is **scoped by whether the deck has a container**, which
 needs no setting of its own:
+
 - **With a container** it asks "is this deck built?" — how much of the design
   is physically in that deck box. Precise, and it makes competing decks
   visible, since a card lives in one container.
@@ -251,6 +253,7 @@ you haven't built is (100%, 0%).
 The intended-print-versus-reality view is a feature in itself: you designed
 around a Necron Darkness, you have an ordinary one sleeved, and the app should
 say so rather than calling the slot filled. Per design entry:
+
 - **Satisfied** — intended print and finish present.
 - **Print mismatch** — right card, wrong printing. The upgrade list.
 - **Finish mismatch** — right print, nonfoil standing in for foil.
@@ -343,6 +346,7 @@ only, with no collection entry created.
 
 **Source reconciliation.** Committing into a deck means saying where each card
 came from. One row per card with a source selector, kept cheap:
+
 - Prefill, don't interrogate. One plausible source fills silently; several fill
   the likeliest and allow a change. A hundred dropdowns demanding attention is
   worse than ManaBox today.
@@ -371,8 +375,7 @@ Stack in IndexedDB, kept for a meaningful window. Never goes to the network:
 cross-device undo isn't an interaction anyone wants.
 
 **Undo applies the inverse to current state; it never writes an old state
-back.**
-Deck holds A, B, C. Phone adds D, laptop (unsynced) adds E. Undo by
+back.** Deck holds A, B, C. Phone adds D, laptop (unsynced) adds E. Undo by
 state-restoration writes {A,B,C} and destroys E. Undo by inverse computes
 current-minus-D and E survives. Pair with `swapRecord` so a genuine race fails
 loudly.
@@ -383,6 +386,7 @@ Not an undo buffer. Its job is looking back over the last handful of changes,
 across devices, and _then_ naming one as a snapshot. That works because the
 diffs are invertible: current state plus N inverse diffs reconstructs any of
 the last N states, so "that version was good" is reachable retrospectively.
+
 - A diff is ~100-200 bytes. Ten is 1-2KB, fifty is 5-10KB, against a deck
   record of ~6-8KB for 100 cards.
 - No hard wall, just write bandwidth: the whole record is rewritten per edit.
@@ -410,6 +414,7 @@ the window — say so, since that's the prompt that gets someone to name one.
 
 A fork is a new deck copied from a source, either current state or a named
 snapshot. Branch-versus-copy is **one optional field**, not a history copy:
+
 - **Fork** records `forkedFrom`: a strongRef to the source, and the at-uri of a
   snapshot where it was forked from one. The UI can show provenance, diff
   against the parent, list siblings.

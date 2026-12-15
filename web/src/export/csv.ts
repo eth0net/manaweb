@@ -5,5 +5,5 @@ function field(text: string): string {
 }
 
 export function write(rows: string[][]): string {
-  return rows.map((row) => row.map(field).join(",")).join("\n") + "\n";
+  return `${rows.map((row) => row.map(field).join(",")).join("\n")}\n`;
 }

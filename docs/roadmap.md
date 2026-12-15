@@ -52,6 +52,7 @@ at 1,666 records an hour. It bought a connection that holds for five hours
 rather than a phone's, and parts took even that away: the browser has the file
 in the repo before anyone could open a terminal. `just seed` is the shape it
 would take; still nobody's want.
+
 ## Phase 1 — Scanner
 
 All of it is [`scanner.md`](scanner.md): what a photograph retrieves, what that
@@ -144,15 +145,14 @@ real option; small MTG projects do get informal arrangements.
 it's the corpus: co-occurrence data means our users' decks (empty until Explore
 has scale) or someone's scrape, and anything sourced from EDHREC taints the
 model too.
+
 - Most practical value needs no deck corpus. Type lines, mana costs, color
   identity, oracle keywords and combo detection are computable from Scryfall
   data we already hold.
-- That buys what EDHREC structurally can't do:
-  **recommendations constrained to
-  cards you own.**
-  "Your commander cares about artifacts, here are eleven in your binders" is a
-  different product, not a worse copy — no cold start, license-clean, landing
-  on the collection index we already have.
+- That buys what EDHREC structurally can't do: **recommendations constrained to
+  cards you own.** "Your commander cares about artifacts, here are eleven in
+  your binders" is a different product, not a worse copy — no cold start,
+  license-clean, landing on the collection index we already have.
 - Same build shape as the scanner index: precompute offline, ship the artifact,
   serve it statically.
 - Co-occurrence is a later enhancement, once Explore provides a corpus of our

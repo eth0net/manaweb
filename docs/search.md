@@ -86,6 +86,7 @@ image URLs derive from the print id.
 ### Grouping, and a card page
 
 Search groups by card. Two other modes are wanted and only one of them is free:
+
 - **Ungrouped**, a row per printing, is a walk of the runs already built.
 - **By card** is what it does now.
 - **By art** groups on the art column the printings file already carries, a
@@ -140,15 +141,13 @@ number can't express.
 
 **The color modes are operators, except the one that isn't.** ManaBox offers
 four buttons — exact, inclusive, maximum, and Commander identity — and they are
-`c=`, `c>=`, `c<=` and `id<=`.
-**"Any of" is the fourth question and has no
-operator at all**:
-white _or_ blue is `c:w or c:u`, which is why grouping had to exist before the
-pips could offer it. So the controls and the query say the same thing twice,
-which is what makes prefilling work rather than being a trick:
-**the query string is the state and the controls are a view over it**, either
-one editing it. A control reads the comparison back as well as the value, or
-pressing a pip on a `c<=wu` query would quietly widen it.
+`c=`, `c>=`, `c<=` and `id<=`. **"Any of" is the fourth question and has no
+operator at all**: white _or_ blue is `c:w or c:u`, which is why grouping had
+to exist before the pips could offer it. So the controls and the query say the
+same thing twice, which is what makes prefilling work rather than being a
+trick: **the query string is the state and the controls are a view over it**,
+either one editing it. A control reads the comparison back as well as the
+value, or pressing a pip on a `c<=wu` query would quietly widen it.
 
 **Two controls can share a key where the values can't be confused.** The pips
 name colors and the count is a number, so ManaBox's slider and its pips are one
@@ -199,6 +198,7 @@ neither where a group would ask something else. Counting instead of naming,
 pips and there is no honest way for both to hold it.
 
 Three things fall out of that:
+
 - **A shared search is a link**, because the query string is the URL. Nothing
   extra to build.
 - **A saved search is a named query string** — short, portable, and meaningful
@@ -225,13 +225,12 @@ refusing the whole query, since a query is re-read on every keystroke and a
 half-typed one is the normal state.
 
 **A term is asked of a printing, because Scryfall's index holds printings and
-ours holds cards.**
-Every term is tested against one printing at a time and a card answers when one
-of them satisfies the whole query — so `s:lea r:rare` wants a single Alpha
-rare, not an Alpha printing and a rare one. The row then shows whichever
-printing answered, which is why searching a set illustrates the card with that
-set's art. A set view hands over the one row it is drawing, so the same query
-means the same thing in both places.
+ours holds cards.** Every term is tested against one printing at a time and a
+card answers when one of them satisfies the whole query — so `s:lea r:rare`
+wants a single Alpha rare, not an Alpha printing and a rare one. The row then
+shows whichever printing answered, which is why searching a set illustrates the
+card with that set's art. A set view hands over the one row it is drawing, so
+the same query means the same thing in both places.
 
 **`r:` and `in:` are the two questions that split.** `r:rare` asks the printing
 under test; `in:rare` asks whether the card was ever printed that way,
@@ -287,6 +286,7 @@ whole point of the tool to finish on a kept answer, so finish on `--live`.
 The first run, over eighteen queries, put every divergence in one of three
 piles. **This is what that run found, not where it stands** — for that, see
 [What we still answer differently](#what-we-still-answer-differently).
+
 - **Faces.** Scryfall matches a face; we hold one row per card.
   `Kytheon, Hero of Akros // Gideon, Battle-Forged` was a one-mana white
   creature on its front and neither to us, and every `A // B` miss was this.
@@ -296,13 +296,13 @@ piles. **This is what that run found, not where it stands** — for that, see
   before the flag existed. Worth knowing the check catches that.
 - **Cards they omit.** Crusade, Imprison, Invoke Prejudice and Jihad are
   withdrawn as offensive and Scryfall leaves them out of search; we return
-  them. A divergence to decide on rather than fix by accident, and
-  **the one
-  of the three still open**.
+  them. A divergence to decide on rather than fix by accident, and **the one of
+  the three still open**.
 
 ## Card languages
 
 Three things get conflated, and only the middle one is a setting:
+
 - **App language** — the interface chrome. Ordinary i18n, a separate concern,
   and allowed to lag.
 - **Card language** — which name and text to show for a card. A setting, and
@@ -330,6 +330,7 @@ exported from ManaBox resolves almost nothing. Import correctness needs the
 languages before display ever does.
 
 What it takes, in order:
+
 1. **All Cards** — 392MB compressed, an estimated 590,000 printings from
    Default Cards' 78MB. Streamed and filtered to what the cache does not
    already hold, which is not the same as filtering by language — the trap in
@@ -371,10 +372,9 @@ which Scryfall keeps in English whatever the printing is. The fallback is
 always there: every card in the paper artifact has an English printing.
 
 **The indicator compares the printing to the name shown, not to the
-preference.**
-Reading English over a Japanese printing shows `ja`, because they differ.
-Reading Japanese over an English printing shows nothing, because the name
-displayed is the English one either way — comparing against the preference
+preference.** Reading English over a Japanese printing shows `ja`, because they
+differ. Reading Japanese over an English printing shows nothing, because the
+name displayed is the English one either way — comparing against the preference
 instead would tag almost every row for anyone not reading English.
 
 That makes two settings once there is a page for them: the app's language, and
