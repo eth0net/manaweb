@@ -18,6 +18,7 @@ prefer-foil switch wherever it was made both, so a press is owed only by the
 copy that contradicts it. What it leaves to the hand is choosing among
 printings of one artwork, and reading the card itself is the feature worth
 switching for.
+
 - Constrain, don't classify. Art match narrows to the printings sharing that
   art; set symbol and collector number pick among those, which is a handful-way
   decision rather than a thousand-way classification.
@@ -123,9 +124,8 @@ boxes below, and the nearest entry the index holds to any of those crops is the
 answer.
 
 **The art box is not one rectangle, and the shape of a card does not say
-which.**
-Scryfall cut their crops to the artwork rather than to the frame, so what
-settles it is the crop's own proportions. Across all 54,584 of them:
+which.** Scryfall cut their crops to the artwork rather than to the frame, so
+what settles it is the crop's own proportions. Across all 54,584 of them:
 
 | crop                | of the index | which box                 |
 | ------------------- | ------------ | ------------------------- |
@@ -195,13 +195,12 @@ build on — it has already read as nothing over a smaller set of the same cards
 and a sleeve is on ten shots and cannot be told from it yet.
 
 **A settled artwork is not a settled printing, and one photograph shows the
-whole of why.**
-A surge foil of `hob` 269, sleeved, under glare: the index answered at a
-distance of 8 with the next artwork 4 further off, clear of the floor and so
-accepted without asking. The artwork it won on carries two printings — `hob`
-233, made nonfoil and foil, and `hob` 269, made foil only — and being one
-picture, no distance tells them apart. The client showed the first of the two
-and called it certain. It was the other.
+whole of why.** A surge foil of `hob` 269, sleeved, under glare: the index
+answered at a distance of 8 with the next artwork 4 further off, clear of the
+floor and so accepted without asking. The artwork it won on carries two
+printings — `hob` 233, made nonfoil and foil, and `hob` 269, made foil only —
+and being one picture, no distance tells them apart. The client showed the
+first of the two and called it certain. It was the other.
 
 Nothing about the reading was wrong. The art match did what it is for and
 narrowed a hundred thousand printings to two; what picks between two is the
@@ -221,25 +220,21 @@ back within two bits of its runner-up, and no right one was beaten:
 
 So a scan can be accepted without asking about seven times in ten, and the rest
 is a question worth putting to whoever is holding the camera rather than a
-failure.
-**54% of the answers that were right still carry more than
-one printing**
-— a median of two, out to fourteen — because an artwork is reprinted. No hash
-settles that, and it is why a scanner asks at all.
+failure. **54% of the answers that were right still carry more than one
+printing** — a median of two, out to fourteen — because an artwork is
+reprinted. No hash settles that, and it is why a scanner asks at all.
 
 **A scan lands in a scratch list, and the collection is what someone agreed
-to.**
-Wrong is then cheap and interrupting is expensive, which is the whole of how
-the two figures above are spent: accept the confident half without saying
+to.** Wrong is then cheap and interrupting is expensive, which is the whole of
+how the two figures above are spent: accept the confident half without saying
 anything, ask about the rest, and let the review catch what neither caught. A
 summary of the last card lies over the viewfinder rather than replacing it,
 see-through or solid, so a run of scanning is not a run of dialogs.
 
 **A confident scan makes a stack, and scanning the same card again makes
-another.**
-Three copies then two other cards then two more of the first is four stacks, in
-that order, because that is the order someone saw them in — a single five they
-never counted is a thing they cannot check.
+another.** Three copies then two other cards then two more of the first is four
+stacks, in that order, because that is the order someone saw them in — a single
+five they never counted is a thing they cannot check.
 
 **One the margin does not carry waits to be agreed with**, because a card read
 twice after a poor look is one card and not two. Below the floor the answer
@@ -280,15 +275,15 @@ The list is kept in a database of its own rather than under whoever is signed
 in. The pile in front of the camera belongs to the device holding it, and an
 account only comes into it once there is a reason for one.
 
-**A list holds either a session or a file, so it carries which, and the two
-are kept apart.**
-A box being worked through and an import under review are both piles nobody has
-committed yet, but they are reached from different tabs and neither waits on
-the other: a file part way through does not take the camera away, and a box in
-front of it does not stop a CSV being read in. They are stored under a key
-each, differ in what the receipt says they were read out of, and in whether a
-row has a line behind it — [`scryfall.md`](scryfall.md). One of each is the
-ceiling: a second file replaces the first only once somebody says so.
+**A list holds either a session or a file, so it carries which, and the two are
+kept apart.** A box being worked through and an import under review are both
+piles nobody has committed yet, but they are reached from different tabs and
+neither waits on the other: a file part way through does not take the camera
+away, and a box in front of it does not stop a CSV being read in. They are
+stored under a key each, differ in what the receipt says they were read out of,
+and in whether a row has a line behind it — [`scryfall.md`](scryfall.md). One
+of each is the ceiling: a second file replaces the first only once somebody
+says so.
 
 Nothing caps it. A thousand scans weigh about a megabyte and fold in well under
 a millisecond, so an afternoon spent emptying a box costs nothing worth
@@ -334,8 +329,7 @@ wrong answer it can still give needs the art to sit in both the locked set and
 the one the card came out of, so that is the promise the lock asked for being
 broken rather than a reading going astray.
 
-**How close a match it was is a real thing to show, and only about
-artworks.**
+**How close a match it was is a real thing to show, and only about artworks.**
 Two printings of one artwork are the same picture, so the index holds one entry
 for both and the distance to each is the same number. A chooser between
 printings that showed a score would be inventing one: what tells those apart is
@@ -567,17 +561,16 @@ it stops being thin. Both halves want the engine's own rectified crop to
 measure against rather than a JPEG cropped by hand.
 
 **Color off the whole card is the cheaper half, and most of it is already a
-column.**
-Frame color is the card's color identity, which `oracle.colors` holds in
-canonical WUBRG — six buckets covering thirty-one thousand rows of thirty-four.
-Nothing has to be hashed or pulled to index that, only read off the rectified
-card, where the near-neutral text box is a grey reference to normalize against:
-which is the answer the art crop has not got to being photographed under a warm
-bulb. Cutting the candidates five or six fold ahead of the Hamming scan is also
-the one move that helps the margin and the 34ms retrieve at once. Hashing the
-whole card is the dear half and likely the wrong one, every modern card sharing
-a layout the bits would go on, and a whole card differing per printing where an
-artwork is shared by all of them.
+column.** Frame color is the card's color identity, which `oracle.colors` holds
+in canonical WUBRG — six buckets covering thirty-one thousand rows of
+thirty-four. Nothing has to be hashed or pulled to index that, only read off
+the rectified card, where the near-neutral text box is a grey reference to
+normalize against: which is the answer the art crop has not got to being
+photographed under a warm bulb. Cutting the candidates five or six fold ahead
+of the Hamming scan is also the one move that helps the margin and the 34ms
+retrieve at once. Hashing the whole card is the dear half and likely the wrong
+one, every modern card sharing a layout the bits would go on, and a whole card
+differing per printing where an artwork is shared by all of them.
 
 **One cheap thing is missing that is not a technique at all.** A camera gives
 thirty frames a second where this thinks in photographs, and taking the
@@ -675,9 +668,8 @@ under the verdict and fills the viewfinder when pressed, which is what
 inspecting glare or an angle wants. Solid where the margin would accept it,
 dashed where it would not, so the two do not rest on hue alone.
 
-**The card is also outlined while it is being aimed, which is the mapping
-paid for.**
-That box is drawn over the video, so it repeats the scale and the crop
+**The card is also outlined while it is being aimed, which is the mapping paid
+for.** That box is drawn over the video, so it repeats the scale and the crop
 `object-fit: cover` is doing and a corner the crop took comes back outside the
 view rather than clamped to its edge. Whether any of it shows is a question
 about bounding boxes and not about corners: a card filling the viewfinder has
@@ -791,14 +783,14 @@ costs nothing: none of this reaches a repository, so there is no record for it
 to grow.
 
 **Held back rather than sent, because which read was worth keeping is known
-only afterwards.**
-Arming a capture first meant deciding before the answer was in: three shots of
-one card upload three frames when the two that matter are the two nobody could
-have predicted, and each is megabytes over a tunnel. Reporting afterwards can
-also know something arming never did — by then a printing may have been picked,
-so the note carries what the reader said and what the person said, and the file
-is named the way the scoring harness reads a name. A miss files itself,
-labeled, instead of waiting for somebody to identify it later.
+only afterwards.** Arming a capture first meant deciding before the answer was
+in: three shots of one card upload three frames when the two that matter are
+the two nobody could have predicted, and each is megabytes over a tunnel.
+Reporting afterwards can also know something arming never did — by then a
+printing may have been picked, so the note carries what the reader said and
+what the person said, and the file is named the way the scoring harness reads a
+name. A miss files itself, labeled, instead of waiting for somebody to identify
+it later.
 
 **An answer is only ever what somebody said.** A report sent without one
 carries none, because a frame filed under the wrong name is worse than one
@@ -811,8 +803,7 @@ than the five artworks that came back: the reading worth correcting most is the
 one where the index never had the card at all, and the note says whether it
 did.
 
-**A report from a deployed build is worth having and is not the same
-feature.**
+**A report from a deployed build is worth having and is not the same feature.**
 Everything here posts to a dev server on the same machine, which is why it
 needs no consent and no bucket. Sending a photograph from a stranger's phone is
 the first thing in the whole design that would take user data off a device,
@@ -869,6 +860,7 @@ where a measurement asks for it.
 These are all two questions rather than one: what every device gets, and what a
 device that can do better gets on top of it. A scan has to work on a phone that
 has none of this.
+
 - **How often an outline is found where no card is.** 104 of those 380 frames
   over a bare table found one. The floor is what stops those becoming accepts
   and it holds — a blank bank card reads at a margin of 2 — but it is the only

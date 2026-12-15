@@ -17,9 +17,9 @@ describe("splitting a file from its rows", () => {
 
   test("and a file without that array says so", () => {
     expect(() => split(FILE, "cards")).toThrow("no cards array");
-    expect(() =>
-      split(bytes(String.raw`{"a":1,"prints":[[1]]`), "prints"),
-    ).toThrow("does not end ]}");
+    expect(() => split(bytes(`{"a":1,"prints":[[1]]`), "prints")).toThrow(
+      "does not end ]}",
+    );
   });
 });
 
