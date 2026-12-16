@@ -14,7 +14,7 @@ deps:
 # every check CI runs that can run on one machine, and `engine-check`, which
 # CI cannot run at all
 [group('checks')]
-check: rust deny spell prose compiler lexicons scanner engine-check ts
+check: rust deny audit spell prose compiler lexicons scanner engine-check ts
 
 # the Rust side, needing nothing but a cargo toolchain
 [group('checks')]
@@ -48,6 +48,14 @@ spell:
 [group('checks')]
 deny:
     cargo deny --all-features check --deny warnings
+
+# advisories against what `bun.lock` resolves (needs bun)
+#
+# `overrides` lifts a transitive its parent pins below the fix. The one
+# waiver is zod, at 3 wherever atproto reaches it — todo(atproto).
+[group('checks')]
+audit: deps
+    bun run audit
 
 # prose said twice: a comment restating a doc, or a doc another (needs bun)
 [group('checks')]

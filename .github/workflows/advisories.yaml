@@ -1,5 +1,6 @@
-# The deny job, defined once and reached two ways: CI calls it on a push or a
-# pull request, and the schedule runs it against a tree nobody has touched.
+# The supply-chain jobs, defined once and reached two ways: CI calls them on a
+# push or a pull request, and the schedule runs them against a tree nobody has
+# touched. One per ecosystem, because neither tool sees the other's lockfile.
 # Action majors verified with `ci.yaml`'s, on the date its header names.
 
 name: advisories
@@ -16,7 +17,7 @@ on:
 
 jobs:
   deny:
-    name: supply chain
+    name: supply chain (cargo)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,3 +27,13 @@ jobs:
           # What `just deny` runs, so a local check and this one agree about
           # an unmaintained crate.
           command-arguments: --deny warnings
+
+  audit:
+    name: supply chain (bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # What `just audit` runs, waivers and all.
+      - run: bun run audit
