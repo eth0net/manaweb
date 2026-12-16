@@ -11,7 +11,8 @@
     "fmt": "biome check --write .",
     "types": "tsc --noEmit",
     "build": "cd web && bun run build",
-    "sealed": "bun web/vite/sealed.ts"
+    "sealed": "bun web/vite/sealed.ts",
+    "audit": "bun audit --ignore GHSA-mrhx-c7xc-m3w5"
   },
   "overrides": {
     "ws": "^8.23.3",
