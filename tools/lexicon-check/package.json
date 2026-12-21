@@ -6,6 +6,6 @@
     "check": "bun run check.ts"
   },
   "devDependencies": {
-    "@atproto/api": "^0.30.3"
+    "@atproto/api": "^0.34.2"
   }
 }
