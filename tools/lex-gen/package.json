@@ -6,7 +6,7 @@
     "gen": "bun run gen.ts"
   },
   "dependencies": {
-    "@atproto/api": "^0.30.3",
-    "@atproto/lex-cli": "^0.10.24"
+    "@atproto/api": "^0.34.2",
+    "@atproto/lex-cli": "^0.10.25"
   }
 }
